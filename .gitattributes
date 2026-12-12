@@ -1,0 +1,15 @@
+* text=auto eol=lf
+
+*.css diff=css
+*.html diff=html
+*.md diff=markdown
+
+*.tgz binary
+
+# AI 代理與協作設定
+.claude export-ignore
+.agents export-ignore
+/.mcp.json export-ignore
+AGENTS.md export-ignore
+CLAUDE.md export-ignore
+/.github export-ignore
