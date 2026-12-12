@@ -1,0 +1,50 @@
+# 建置 Tailwind CSS 後發布到 GitHub Pages。
+# css/style.css 是建置產物、不在版控內，Pages 若直接發布分支會缺這個檔案（404），
+# 因此改由此 workflow 建置，並只上傳網站需要的檔案，不公開 src/、scripts/、package.json 等開發用檔案。
+# 需搭配 repo 設定 Settings → Pages → Source 選「GitHub Actions」。
+name: Deploy Pages
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+# 同時只跑一個部署，且不取消進行中的部署，避免發布到一半被中斷
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '22'
+          cache: 'npm'
+      - run: npm ci
+      - run: npm run build
+      - name: 組出發布內容
+        run: |
+          mkdir _site
+          cp -R index.html favicon.ico css js images _site/
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v4
+        with:
+          path: _site
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4
