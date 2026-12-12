@@ -11,10 +11,466 @@
    * brand-orange 搭配白字約 4.8:1，可用於一般文字；反過來當文字放在白底上亦可。
    */
   --color-brand-orange: #c0501f;
+
+  /*
+   * 取號機視覺規範 v3 色票（服務流程原型的裝置畫面）。
+   * 原型只用黑、白、黃三個主色，狀態另以圖示與文字表達，不單靠顏色（WCAG 1.4.1）。
+   * 大字高對比模式會在 #stage.large 把 sunken／muted／line 換成白底黑線，見下方元件區。
+   *
+   * ink 墨色：主要文字與深色底。白字 19.8:1、spot 黃字 11.6:1。
+   * muted 次要文字：白底 9.5:1、sunken 底 8.6:1、appt 底 8.4:1、mine 底 8.6:1；當底色時白字 9.5:1。
+   * paper 畫面底色（白）。
+   * sunken 淺灰綠色塊底：ink 字 18.5:1。
+   * line 分隔線與外框，非文字；ink 字 14:1。
+   * spot 黃：強調色塊與叫號；ink 字 11.6:1、黑字 12.3:1，放在 ink 或 panel 深底上當文字 10:1 以上。
+   * alert 橘：錯誤與過號狀態底；ink 字 6.1:1、黑字 6.4:1。
+   * alert-text 橘字：白底 5.8:1（緊急求助按鈕）。
+   * ok 青綠：完成勾選、正常連線燈號、辨識框；ink 字 9.2:1、黑字 9.7:1。
+   * success 深綠：服務中標籤與完成步驟；白字 5.9:1、當文字放白底 5.9:1、sunken 底 5.4:1。
+   * autofill 系統帶入欄位底：ink 字 16.8:1、muted 字 8.1:1。
+   * appt 預約列底：ink 字 17.4:1。mine 本人列底：ink 字 17.8:1。
+   * idcard 證件示意卡底：ink 字 16.3:1。
+   * agency 機關識別文字（不隨大字模式變黑）：同 muted，白底 9.5:1。
+   * backdrop 裝置外的深灰底、board-surface 看板內的深色塊：白字 14.1:1、17:1。
+   */
+  --color-ink: #0a0a0c;
+  --color-muted: #45454b;
+  --color-paper: #ffffff;
+  --color-sunken: #f1f5ee;
+  --color-line: #d4dbd2;
+  --color-spot: #f6be00;
+  --color-alert: #e86828;
+  --color-alert-text: #b0420e;
+  --color-ok: #60c0b8;
+  --color-success: #16706a;
+  --color-autofill: #dff0ee;
+  --color-appt: #e3f4f2;
+  --color-mine: #fff3cc;
+  --color-idcard: #e9e9ec;
+  --color-agency: #45454b;
+  --color-backdrop: #2b2b30;
+  --color-board-surface: #1c1c20;
+
+  /*
+   * 角色與檢核面板（深色側欄）。對比皆以面板底 panel #17171b 計算：
+   * panel-text 14.8:1、panel-text-muted 9.2:1、panel-text-subtle 5.4:1（surface 底 4.9:1）。
+   * panel-text-past 已走過的步驟 4.9:1：原型的 #77777f 只有 4.0:1，未達 4.5:1，調亮為 #85858d。
+   * surface／control／hover／current 為按鈕與區塊底，白字皆 12:1 以上；border／divider／rule 為非文字線條。
+   */
+  --color-panel: #17171b;
+  --color-panel-surface: #202026;
+  --color-panel-control: #26262c;
+  --color-panel-hover: #34343b;
+  --color-panel-current: #2c2a1c;
+  --color-panel-border: #3a3a42;
+  --color-panel-divider: #2a2a31;
+  --color-panel-rule: #2e2e35;
+  --color-panel-text: #e9e9ec;
+  --color-panel-text-muted: #b9b9c0;
+  --color-panel-text-subtle: #8d8d96;
+  --color-panel-text-past: #85858d;
 }
 
 @layer base {
   body {
     font-family: var(--font-sans);
+  }
+
+  /* Tailwind v4 的 preflight 把按鈕游標改回 default，這裡補回可點擊的提示 */
+  button:not(:disabled) {
+    cursor: pointer;
+  }
+
+  /*
+   * 焦點樣式：外圈墨色 outline＋內圈白色 box-shadow 的雙色環，
+   * 在白底與深底上都至少有一圈達 3:1（WCAG 1.4.11、2.4.7）。
+   */
+  :focus-visible {
+    outline: 3px solid var(--color-ink);
+    outline-offset: 2px;
+    box-shadow: 0 0 0 2px var(--color-white);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    ::before,
+    ::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+      scroll-behavior: auto !important;
+    }
+  }
+}
+
+@layer components {
+  /* ───────── 裝置畫面 #stage ─────────
+   * #stage 模擬一面 1920×1080 的實體螢幕，由 js/main.js 的 fit() 以 transform: scale() 整張縮放進視窗。
+   * 因此畫面內的字級與間距刻意用 px：它們代表實體裝置上的設計尺寸。若改用 rem，使用者調整瀏覽器
+   * 預設字級時只有文字放大、畫布不會，固定尺寸的版面就會溢出。弱視需求由畫面內的「大字高對比」模式處理。
+   * 同理在 #stage 內把 --spacing 鎖成 4px，js 樣板裡的 gap-3 等 utility 才會維持裝置上的像素值。
+   * 每個裝置只有 num／display／title／body 四種字級、Regular 與 Bold 兩種粗細，由下方變數依裝置切換。
+   */
+  #stage {
+    --spacing: 4px;
+    --num: 280px;
+    --display: 88px;
+    --title: 44px;
+    --body: 28px;
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 1920px;
+    height: 1080px;
+    transform-origin: 0 0;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    user-select: none;
+    background: var(--color-paper);
+    color: var(--color-ink);
+    font-size: var(--body);
+    font-weight: var(--font-weight-normal);
+    line-height: 1.3;
+    font-variant-numeric: tabular-nums;
+    font-kerning: normal;
+    text-rendering: optimizeLegibility;
+    -webkit-font-smoothing: antialiased;
+  }
+  /* 原型的按鈕內文字靠左排（業務卡、子項），不沿用瀏覽器預設的置中 */
+  #stage button {
+    text-align: inherit;
+  }
+  #stage svg {
+    flex: none;
+  }
+  /* 畫面整張被縮小（通常 0.4～0.8 倍），焦點環要畫粗一點縮放後才看得到 */
+  #stage :focus-visible {
+    outline-width: 8px;
+    outline-offset: 4px;
+    box-shadow: 0 0 0 4px var(--color-white);
+  }
+  #stage.large {
+    --title: 46px;
+    --body: 34px;
+    --color-sunken: var(--color-paper);
+    --color-muted: var(--color-ink);
+    --color-line: var(--color-ink);
+  }
+  #stage.d-board {
+    --num: 220px;
+    --display: 96px;
+    --title: 56px;
+    --body: 32px;
+    background: var(--color-ink);
+    color: var(--color-white);
+  }
+  #stage.d-citizen {
+    --num: 200px;
+    --display: 88px;
+    --title: 44px;
+    --body: 24px;
+    background: var(--color-sunken);
+  }
+  #stage.d-counter {
+    --num: 120px;
+    --display: 40px;
+    --title: 24px;
+    --body: 16px;
+    background: var(--color-sunken);
+  }
+  #stage.d-phone {
+    background: var(--color-backdrop);
+    align-items: center;
+    justify-content: center;
+  }
+
+  /* 字級：只有這五個類別 */
+  .num { font-size: var(--num); font-weight: var(--font-weight-bold); line-height: 0.96; letter-spacing: -0.02em; }
+  .display { font-size: var(--display); font-weight: var(--font-weight-bold); line-height: 1.2; }
+  .display.light { font-weight: var(--font-weight-normal); }
+  .title { font-size: var(--title); font-weight: var(--font-weight-bold); line-height: 1.2; }
+  .body { font-size: var(--body); font-weight: var(--font-weight-normal); line-height: 1.3; }
+  .strong { font-size: var(--body); font-weight: var(--font-weight-bold); line-height: 1.3; }
+  .muted { color: var(--color-muted); }
+  .light { font-weight: var(--font-weight-normal); }
+
+  /* 字距與行高：依總統府官網（全站 +1px，約內文 .06em→大標 .02em，行高 1.4）、Netflix／Spotify（字距 0，內文行高 1.5，大標 1.25）校正 */
+  #stage[lang^="zh"] { letter-spacing: 0.04em; line-height: 1.5; }
+  #stage[lang^="zh"] .body,
+  #stage[lang^="zh"] .strong { letter-spacing: 0.04em; line-height: 1.5; }
+  #stage[lang^="zh"] .title { letter-spacing: 0.02em; line-height: 1.3; }
+  #stage[lang^="zh"] .display { letter-spacing: 0.01em; line-height: 1.25; }
+  #stage[lang="en"] { letter-spacing: 0; line-height: 1.45; }
+  #stage[lang="en"] .body,
+  #stage[lang="en"] .strong { letter-spacing: 0; line-height: 1.45; }
+  #stage[lang="en"] .title { letter-spacing: -0.01em; line-height: 1.2; }
+  #stage[lang="en"] .display { letter-spacing: -0.02em; line-height: 1.12; }
+  #stage .num { letter-spacing: -0.02em; }
+  #stage .chip,
+  #stage button { line-height: 1.3; }
+
+  .row { display: flex; align-items: center; }
+  .between { justify-content: space-between; }
+
+  /* 手機進度頁 */
+  .ph {
+    --num: 112px;
+    --display: 40px;
+    --title: 24px;
+    --body: 16px;
+    width: 390px;
+    height: 844px;
+    border-radius: 48px;
+    background: var(--color-white);
+    color: var(--color-ink);
+    transform: scale(1.2);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    font-size: var(--body);
+    box-shadow: 0 0 0 10px var(--color-black);
+  }
+  .ph.spot { background: var(--color-spot); }
+  .ph .pad { padding: 20px; display: flex; flex-direction: column; gap: 20px; flex: 1; min-height: 0; }
+  .ph .tcard { background: var(--color-ink); color: var(--color-white); border-radius: 28px; padding: 24px; display: flex; flex-direction: column; gap: 12px; }
+  .ph .kv { display: flex; justify-content: space-between; align-items: baseline; border-top: 1px solid var(--color-muted); padding-top: 12px; }
+  .ph .island { margin: 0 20px 20px; height: 64px; border-radius: 500px; background: var(--color-ink); color: var(--color-white); display: flex; align-items: center; justify-content: space-between; padding: 0 24px; }
+  .ph .island.spot { background: var(--color-spot); color: var(--color-ink); }
+  .ph .island.spot .dot { background: var(--color-ink); }
+  .ph .note { background: var(--color-sunken); border-radius: 16px; padding: 16px; }
+  .ph .pbtn { height: 56px; border-radius: 500px; background: var(--color-ink); color: var(--color-white); display: flex; align-items: center; justify-content: center; }
+  .ph .brand { font-size: 17px; }
+  .ph .brand .b2 { font-size: 0.706em; }
+
+  /* 示意 QR Code：以棋盤格代表，不是可掃描的條碼 */
+  .qrbox { align-self: center; width: 168px; height: 168px; border-radius: 16px; background: var(--color-white); padding: 14px; display: flex; flex: none; }
+  .qrbox i { flex: 1; background: conic-gradient(var(--color-black) 25%, var(--color-white) 0 50%, var(--color-black) 0 75%, var(--color-white) 0) 0 0 / 20px 20px; }
+  .dot { width: 12px; height: 12px; border-radius: 50%; background: var(--color-spot); flex: none; display: inline-block; }
+
+  /* 電子看板 */
+  .bd { flex: 1; display: flex; flex-direction: column; padding: 36px 40px; gap: 28px; min-height: 0; }
+  .bd .brand { font-size: 36px; }
+  .bd .cols { flex: 1; min-height: 0; display: flex; gap: 28px; }
+  .bd .ad { flex: 1; min-width: 0; border-radius: 32px; background: var(--color-board-surface); color: var(--color-ink); position: relative; overflow: hidden; }
+  .bd .ad .sl { position: absolute; inset: 0; opacity: 0; transition: opacity 0.8s ease; will-change: opacity; }
+  .bd .ad .sl.on { opacity: 1; }
+  .bd .ad .sl img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; display: block; }
+  /* 同一張圖放大模糊鋪滿背景，填掉直式海報左右的空白；裝飾用，alt 留空 */
+  .bd .ad .sl .ad-fill { object-fit: cover; filter: blur(28px); opacity: 0.55; }
+  .bd .ad .tag { position: absolute; left: 20px; bottom: 20px; background: color-mix(in srgb, var(--color-ink) 60%, transparent); color: var(--color-white); border-radius: 12px; padding: 0 16px; }
+  .bd .ad .pips { position: absolute; left: 0; right: 0; bottom: 20px; display: flex; justify-content: center; gap: 10px; }
+  .bd .ad .pips b { width: 14px; height: 14px; border-radius: 50%; background: var(--color-white); opacity: 0.45; box-shadow: 0 0 0 2px color-mix(in srgb, var(--color-ink) 33%, transparent); transition: all 0.4s; }
+  .bd .ad .pips b.on { width: 44px; border-radius: 500px; opacity: 1; }
+  .bd .calls { flex: none; width: 930px; display: flex; flex-direction: column; gap: 20px; min-width: 0; position: relative; overflow: hidden; }
+  /* 叫號區：每個號碼一張卡片，結構相同（號碼靠左；業務與櫃臺疊在右側）。最上面那張是最新叫號，放大並用黃底 */
+  .bd .now,
+  .bd .rowc { background: var(--color-sunken); color: var(--color-ink); border-radius: 32px; padding: 0 36px; border: 6px solid transparent; display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 24px; overflow: hidden; white-space: nowrap; position: relative; z-index: 1; }
+  .bd .now { flex: 1; min-height: 0; background: var(--color-spot); border-color: var(--color-white); }
+  .bd .rowc { flex: none; height: 150px; }
+  .bd .now .num { line-height: 0.95; }
+  .bd .rowc .display { line-height: 1; }
+  .bd .to { display: flex; flex-direction: column; align-items: flex-end; gap: 4px; }
+  #stage .bd .rowc .to { gap: 2px; }
+  #stage .bd .rowc .to .strong { line-height: 1.2; }
+  #stage .bd .rowc .to .title { line-height: 1.15; }
+  .bd .mq { background: var(--color-board-surface); border-radius: 20px; padding: 16px 28px; display: flex; align-items: center; gap: 20px; white-space: nowrap; overflow: hidden; }
+
+  .chip { display: inline-flex; align-items: center; gap: 8px; border-radius: 500px; padding: 6px 20px; background: var(--color-ink); color: var(--color-white); white-space: nowrap; }
+  .chip.w { background: var(--color-white); color: var(--color-ink); }
+  .chip.y { background: var(--color-spot); color: var(--color-ink); }
+  .chip.s { background: var(--color-sunken); color: var(--color-ink); }
+  .chip.o { background: var(--color-alert); color: var(--color-ink); }
+
+  /* 民眾端螢幕 */
+  .cz { flex: 1; display: flex; min-height: 0; margin: 14px; border-radius: 24px; overflow: hidden; background: var(--color-white); }
+  .cz .brand { font-size: 24px; }
+  #stage:not([lang^="zh"]) .cz .brand { font-size: 20px; }
+  .cz .side { width: 430px; flex: none; background: var(--color-ink); color: var(--color-white); padding: 40px 34px; display: flex; flex-direction: column; gap: 28px; }
+  .cz .side hr { border: 0; border-top: 1px solid var(--color-muted); }
+  .cz .mynum { background: var(--color-white); color: var(--color-ink); border-radius: 20px; padding: 20px; text-align: center; }
+  .cz .main { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+  .cz .cont { flex: 1; min-height: 0; padding: 44px; display: flex; flex-direction: column; gap: 28px; }
+  .cz .foot { background: var(--color-ink); color: var(--color-white); padding: 22px 34px; display: flex; justify-content: space-between; align-items: center; }
+  .cz .docs { width: 320px; flex: none; display: flex; flex-direction: column; gap: 16px; }
+  .cz .doc1 { border-radius: 16px; background: var(--color-sunken); padding: 20px 22px; display: flex; align-items: center; gap: 16px; }
+  .cz .doc1.cur { background: var(--color-ink); color: var(--color-white); }
+  .tick { width: 36px; height: 36px; border-radius: 50%; background: var(--color-ok); color: var(--color-ink); display: flex; align-items: center; justify-content: center; flex: none; }
+  .tick.off { background: none; border: 2px solid currentColor; }
+  .paper { flex: 1; min-width: 0; border: 2px solid var(--color-ink); border-radius: 16px; padding: 28px 32px; display: flex; flex-direction: column; gap: 12px; }
+  .fld { display: flex; align-items: center; gap: 20px; }
+  .fld span:first-child { width: 130px; flex: none; }
+  .fld span:last-child { flex: 1; background: var(--color-autofill); border-radius: 6px; padding: 8px 16px; }
+  .signbox { border: 2px dashed var(--color-spot); border-radius: 12px; padding: 18px; text-align: center; }
+
+  /* 櫃臺端 */
+  .ct { flex: 1; display: flex; flex-direction: column; min-height: 0; margin: 18px 24px; border-radius: 20px; background: var(--color-white); overflow: hidden; }
+  .ct .brand { font-size: 22px; color: var(--color-agency); }
+  .ct .top { height: 76px; flex: none; border-bottom: 1px solid var(--color-line); padding: 0 32px; display: flex; align-items: center; justify-content: space-between; }
+  .ct .tabs { display: flex; gap: 6px; margin-left: 28px; }
+  .ct .tab { height: 40px; padding: 0 18px; border-radius: 500px; display: flex; align-items: center; }
+  .ct .tab.on { background: var(--color-ink); color: var(--color-white); }
+  .ct .pg { flex: 1; min-height: 0; padding: 28px 32px; display: flex; gap: 24px; }
+  .ct .col { display: flex; flex-direction: column; gap: 20px; min-width: 0; }
+  .ct .hero { background: var(--color-ink); color: var(--color-white); border-radius: 20px; padding: 32px 40px; display: flex; justify-content: space-between; align-items: center; gap: 40px; }
+  .ct .hero .num { color: var(--color-spot); }
+  .ct .slip { background: var(--color-white); border-radius: 12px; padding: 24px; display: flex; flex-direction: column; gap: 10px; }
+  .ct .slip .qrbox { border: 1px solid var(--color-line); margin: 6px 0; }
+  .cb { height: 48px; padding: 0 24px; border-radius: 500px; border: 1.5px solid var(--color-line); background: var(--color-white); color: var(--color-ink); display: inline-flex; align-items: center; justify-content: center; white-space: nowrap; }
+  .cb.y { background: var(--color-spot); border-color: var(--color-spot); }
+  .cb.k { background: var(--color-ink); color: var(--color-white); border-color: var(--color-ink); }
+  .cb.big { height: 80px; width: 100%; }
+  .cb.al { border-color: var(--color-alert); color: var(--color-alert-text); width: 100%; }
+  .ct .card2 { border: 1px solid var(--color-line); border-radius: 16px; padding: 22px 24px; display: flex; flex-direction: column; gap: 14px; }
+  .ct .card2.s { border: 0; background: var(--color-sunken); }
+  .ct .card2.hl { border: 2px solid var(--color-spot); }
+  .ct table { width: 100%; border-collapse: collapse; }
+  .ct th { text-align: left; font-weight: var(--font-weight-normal); background: var(--color-sunken); padding: 8px 14px; }
+  .ct td { padding: 16px 14px; border-bottom: 1px solid var(--color-line); }
+  .ct tr.me td { background: var(--color-mine); }
+  .ct tr.ap td { background: var(--color-appt); }
+  .ct .strip { background: var(--color-ink); color: var(--color-white); border-radius: 14px; padding: 12px 22px; display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+  .ct .inp { border: 1px solid var(--color-line); border-radius: 8px; padding: 10px 14px; min-height: 44px; }
+  .ct .g2 { display: grid; grid-template-columns: 1fr 1fr; gap: 14px 16px; }
+  .ct .cam { flex: 1; min-height: 0; background: var(--color-ink); border-radius: 14px; display: flex; align-items: center; justify-content: center; }
+  .ct .idc { width: 520px; height: 320px; border-radius: 14px; background: var(--color-idcard); color: var(--color-ink); padding: 28px; display: flex; flex-direction: column; gap: 18px; }
+  .ct .idc span { border: 3px solid var(--color-ok); border-radius: 6px; padding: 6px 12px; align-self: flex-start; }
+  .ct .tl { display: flex; gap: 14px; align-items: flex-start; }
+
+  /* 頂部列 */
+  .nav { height: 136px; flex: none; display: flex; align-items: center; justify-content: space-between; padding: 0 72px; border-bottom: 2px solid var(--color-line); }
+  .nav .brand { color: var(--color-agency); }
+  .nav .tools { display: flex; align-items: center; gap: 12px; }
+  .nav .clock { display: flex; align-items: baseline; gap: 12px; margin-right: 12px; }
+  /* 機關識別（標誌＋中心名稱）：各端共用，以 font-size 等比縮放（基準 28px＝取號機） */
+  .brand { display: flex; align-items: center; gap: 0.571em; font-size: 28px; flex: none; white-space: nowrap; }
+  .brand img { width: 2.286em; height: 2.25em; flex: none; display: block; }
+  .brand .b1 { font-size: 1em; font-weight: var(--font-weight-bold); line-height: 1.286; }
+  .brand .b2 { font-size: 0.571em; font-weight: var(--font-weight-normal); line-height: 1.3125; margin-top: 0.107em; }
+  /* 中文：中心名稱與機關全銜左右對齊成同寬（較短的一行平均拉開字距，尾端不留空） */
+  #stage[lang^="zh"] .brand .b1,
+  #stage[lang^="zh"] .brand .b2 { text-align: justify; text-align-last: justify; text-justify: inter-character; }
+  .tool { height: 88px; padding: 0 28px; border-radius: 500px; background: var(--color-sunken); border: 2px solid var(--color-line); display: flex; align-items: center; gap: 14px; white-space: nowrap; }
+  .tool.on { background: var(--color-ink); color: var(--color-white); border-color: var(--color-ink); }
+  .tool.help { background: var(--color-spot); border-color: var(--color-spot); }
+  #stage.large .tool.help { border-color: var(--color-ink); }
+
+  .body-area { flex: 1; min-height: 0; padding: 48px 72px 72px; display: flex; flex-direction: column; gap: 24px; }
+
+  /* 按鈕 */
+  .btn { height: 88px; min-width: 360px; padding: 0 44px; border-radius: 14px; display: inline-flex; align-items: center; justify-content: center; gap: 16px; white-space: nowrap; border: 2px solid var(--color-ink); background: var(--color-paper); }
+  .btn.primary { background: var(--color-spot); border-color: var(--color-spot); }
+  #stage.large .btn { border-width: 3px; }
+  #stage.large .btn.primary { border-color: var(--color-ink); }
+  [data-act] { cursor: pointer; }
+  [data-act]:active { transform: scale(0.985); }
+
+  /* 首頁 */
+  .pill { height: 58px; padding: 0 22px; border-radius: 500px; background: var(--color-ink); color: var(--color-white); display: inline-flex; align-items: center; }
+  .home-cols { display: flex; gap: 28px; }
+  .home-left { width: 596px; flex: none; display: flex; flex-direction: column; gap: 24px; }
+  .home-right { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 24px; }
+  .scanbox { flex: 1; min-height: 0; background: var(--color-spot); border-radius: 24px; padding: 24px 28px; display: flex; flex-direction: column; justify-content: space-between; gap: 16px; }
+  #stage.large .scanbox { border: 3px solid var(--color-ink); }
+  .doc { display: flex; align-items: center; gap: 18px; }
+  .doc i { width: 66px; height: 66px; border-radius: 12px; background: var(--color-white); display: flex; align-items: center; justify-content: center; }
+  .dir { display: flex; align-items: center; gap: 22px; }
+  .dir i { width: 94px; height: 94px; border-radius: 50%; background: var(--color-ink); color: var(--color-spot); display: flex; align-items: center; justify-content: center; }
+  .manual { min-height: 88px; border-radius: 14px; background: var(--color-white); border: 2px solid var(--color-ink); padding: 8px 24px; display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+  .cards { flex: 1; min-height: 0; display: grid; grid-template-columns: repeat(3, 1fr); grid-template-rows: 1fr 1fr; gap: 24px; }
+  .card { background: var(--color-sunken); border-radius: 23px; padding: 22px 24px; display: flex; flex-direction: column; justify-content: space-between; min-height: 0; border: 2px solid transparent; }
+  .card hr { border: 0; border-top: 2px solid var(--color-line); }
+  .card.dark { background: var(--color-ink); color: var(--color-white); }
+  .card.dark .muted { color: var(--color-white); }
+  .card.dark hr { border-color: var(--color-muted); }
+  #stage.large .card { border: 3px solid var(--color-ink); }
+
+  /* 子項 */
+  .items { display: grid; grid-template-columns: 1fr 1fr; gap: 28px 24px; }
+  .item { min-height: 176px; background: var(--color-sunken); border-radius: 23px; padding: 28px 40px; display: flex; align-items: center; justify-content: space-between; gap: 24px; border: 2px solid transparent; }
+  #stage.large .item { border: 3px solid var(--color-ink); }
+
+  /* 狀態頁 */
+  .status { min-height: 446px; background: var(--color-sunken); border-radius: 24px; padding: 52px; display: flex; align-items: center; gap: 50px; }
+  #stage.large .status { border: 3px solid var(--color-ink); }
+  .status i { width: 210px; height: 210px; flex: none; border-radius: 28px; background: var(--color-ink); color: var(--color-white); display: flex; align-items: center; justify-content: center; }
+  .status.alert i { background: var(--color-alert); color: var(--color-ink); }
+  .status .msg { display: flex; flex-direction: column; gap: 20px; }
+  .spin { animation: kiosk-pulse 1.2s ease-in-out infinite; }
+
+  /* 身分證輸入 */
+  .field { height: 108px; border: 2px solid var(--color-ink); border-radius: 14px; background: var(--color-sunken); padding: 0 28px; display: flex; align-items: center; gap: 36px; }
+  .slots { display: flex; gap: 12px; }
+  .slot { width: 52px; height: 74px; display: flex; align-items: center; justify-content: center; border-bottom: 4px solid var(--color-ink); }
+  .slot.cur { border-color: var(--color-spot); }
+  .kb { display: flex; flex-direction: column; gap: 30px; }
+  .kb .r { display: flex; justify-content: space-between; }
+  .key { width: 114px; height: 88px; border-radius: 14px; background: var(--color-sunken); border: 2px solid var(--color-line); display: flex; align-items: center; justify-content: center; }
+  .key.wide { width: 396px; gap: 14px; }
+
+  /* 報到成功／取號完成 */
+  .mark { width: 80px; height: 80px; border-radius: 50%; background: var(--color-ink); color: var(--color-white); display: flex; align-items: center; justify-content: center; flex: none; }
+  .done { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px; text-align: center; }
+  .metrics { display: flex; gap: 24px; }
+  .metric { min-width: 300px; border: 2px solid var(--color-ink); border-radius: 14px; padding: 14px 28px; display: flex; flex-direction: column; align-items: center; gap: 2px; }
+
+  /* ───────── 側邊：角色與檢核面板（非裝置畫面） ─────────
+   * 面板是一般網頁介面，字級用 rem、間距用 --spacing()，隨使用者的字級設定縮放。
+   */
+  #panel {
+    display: flex;
+    flex-direction: column;
+    background: var(--color-panel);
+    color: var(--color-panel-text);
+    font-size: 0.875rem;
+    line-height: 1.55;
+  }
+  #panel :focus-visible {
+    outline-color: var(--color-spot);
+    box-shadow: none;
+  }
+  #panel h1 { font-size: 1rem; font-weight: var(--font-weight-bold); }
+  #panel h2 { font-size: 0.875rem; font-weight: var(--font-weight-bold); margin: --spacing(4.5) 0 --spacing(2); color: var(--color-white); }
+  #panel select { width: 100%; height: 2.75rem; border-radius: 0.5rem; background: var(--color-panel-control); color: var(--color-white); border: 1px solid var(--color-panel-border); font-size: 1rem; padding: 0 --spacing(2.5); }
+  #panel .pn { display: flex; gap: --spacing(2); margin-top: --spacing(2); }
+  /* 面板按鈕高 44px 以上（WCAG 2.5.5）；原型為 36px */
+  #panel .pb { flex: 1; min-height: 2.75rem; padding: --spacing(1) --spacing(1.5); border-radius: 0.5rem; background: var(--color-panel-control); color: var(--color-white); text-align: center; border: 1px solid var(--color-panel-border); }
+  #panel .pb:hover { background: var(--color-panel-hover); }
+  #panel .pb.on { background: var(--color-spot); color: var(--color-black); border-color: var(--color-spot); }
+  #panel .pb.go { background: var(--color-white); color: var(--color-black); font-weight: var(--font-weight-bold); }
+  #panel small { font-size: inherit; color: var(--color-spot); margin-right: --spacing(1.5); }
+  #panel .box { background: var(--color-panel-surface); border-radius: 0.625rem; padding: --spacing(3) --spacing(3.5); margin-top: --spacing(2); }
+  #panel .box b { color: var(--color-white); }
+  #panel ol { counter-reset: s; }
+  /* 步驟清單：每一步是一顆按鈕，點了直接跳到該步 */
+  #panel ol li { counter-increment: s; }
+  #panel ol li button { position: relative; display: block; width: 100%; min-height: 2.75rem; padding: --spacing(2) --spacing(2.5) --spacing(2) --spacing(10); border-radius: 0.5rem; text-align: left; color: var(--color-panel-text-muted); }
+  #panel ol li button:hover { background: var(--color-panel-surface); }
+  #panel ol li button::before { content: counter(s); position: absolute; left: --spacing(2.5); top: --spacing(2.5); width: 1.375rem; height: 1.375rem; border-radius: 50%; background: var(--color-panel-hover); color: var(--color-white); text-align: center; line-height: 1.375rem; font-size: 0.875rem; }
+  #panel ol li.cur button { background: var(--color-panel-current); color: var(--color-white); }
+  #panel ol li.cur button::before { background: var(--color-spot); color: var(--color-black); }
+  #panel ol li.past button { color: var(--color-panel-text-past); }
+  #panel .chk { display: flex; gap: --spacing(2); padding: --spacing(1.5) 0; border-top: 1px solid var(--color-panel-divider); }
+  #panel .chk:first-child { border-top: 0; }
+  #panel .tag { flex: none; width: 3rem; height: 1.375rem; border-radius: 0.25rem; font-size: 0.875rem; text-align: center; line-height: 1.375rem; font-weight: var(--font-weight-bold); color: var(--color-black); }
+  .tag.pass { background: var(--color-ok); }
+  .tag.warn { background: var(--color-spot); }
+  #panel table { width: 100%; border-collapse: collapse; font-size: 0.875rem; }
+  #panel td,
+  #panel th { padding: --spacing(1) --spacing(1.5); border-bottom: 1px solid var(--color-panel-divider); text-align: left; }
+
+  /* 號碼單預覽：80 mm 熱感紙的示意，寬度與字級一起用 rem 等比縮放 */
+  #ticket { background: var(--color-white); color: var(--color-black); width: 18.875rem; margin: --spacing(2) auto 0; padding: 1.375rem 1.1875rem; text-align: center; display: flex; flex-direction: column; gap: 0.75rem; align-items: center; }
+  #ticket .tk-n { font-size: 4.25rem; font-weight: var(--font-weight-bold); line-height: 1; }
+  #ticket .tk-t { font-size: 1.375rem; font-weight: var(--font-weight-bold); line-height: 1.2; }
+  #ticket .tk-b { font-size: 0.875rem; font-weight: var(--font-weight-bold); line-height: 1.3; }
+  #ticket hr { width: 100%; border: 0; border-top: 1px solid var(--color-black); }
+  #ticket .qr { width: 7.8125rem; height: 7.8125rem; background: conic-gradient(var(--color-black) 25%, var(--color-white) 0 50%, var(--color-black) 0 75%, var(--color-white) 0) 0 0 / 1.5625rem 1.5625rem; }
+}
+
+/* 「處理中」圖示的呼吸閃爍；prefers-reduced-motion 時由 @layer base 的規則停用 */
+@keyframes kiosk-pulse {
+  50% {
+    opacity: 0.35;
   }
 }
