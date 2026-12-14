@@ -1,4 +1,4 @@
-/* 服務流程原型：取號機與取號後各裝置（電子看板、手機、櫃臺端、民眾端螢幕）的互動模擬，以及右側的角色情境與檢核面板。
+/* 服務流程原型：取號機與取號後各裝置（電子看板、手機、櫃臺端、民眾端螢幕）的互動模擬、右側的角色情境面板，以及畫面下方的流程列。
    所有畫面都由下方的硬編碼常數組成後以 innerHTML 寫入；日後若改接外部資料，須先轉義再插入。 */
 
 /* 角色情境：每位角色在取號機上的步驟（steps）與視覺檢核（checks）。r：pass 達標、warn 留意 */
@@ -13,7 +13,8 @@ const PERSONAS = [
     ],
     checks: [
       {r: "pass", t: "3 秒內找到業務", b: "首頁同時有 24／28／32／36／40 與混排標題六種字級，視線沒有落點", a: "業務名稱一律「標題 44 Bold」，是右側唯一的大字"},
-      {r: "pass", t: "副標說明一致", b: "「求職登記」副標 24，其餘五張卡 28", a: "全部改為「內文 28」"}
+      {r: "pass", t: "副標說明一致", b: "「求職登記」副標 24，其餘五張卡 28", a: "全部改為「內文 28」"},
+      {r: "pass", t: "知道前面還有幾個人", b: "只有等候人數", a: "維持只顯示等候人數，不另外估算分鐘"}
     ]
   },
   {
@@ -32,19 +33,21 @@ const PERSONAS = [
   {
     id: "p03", name: "林小姐", who: "34 歲・失業再認定，已由就服員預約", goal: "用預約單 QR Code 報到", block: "趕時間，不想排隊問人。", flags: {},
     steps: [
-      {s: "home", a: "把 QR Code 對準掃描器（點黃色區塊模擬）"},
+      {s: "home", a: "點左下角「我有預約」"},
+      {s: "scanguide", a: "看說明，把預約單 QR Code 對準左下方掃描器（點畫面模擬）"},
       {s: "scanning", a: "等待讀取"},
       {s: "checked", a: "確認號碼與等候人數，取走號碼單"}
     ],
     checks: [
-      {r: "pass", t: "知道有預約不用按", b: "「不用按，直接掃描」32 Bold，與旁邊標籤同級", a: "維持文字，改為內文 Bold，與黑色標籤成對"},
+      {r: "pass", t: "預約入口找得到，但不搶戲", b: "首頁左側整塊黃色掃描區，比主要業務更顯眼", a: "改為左下角「我有預約」卡，與業務卡同級；點入後才說明可掃描的文件與掃描器位置"},
       {r: "pass", t: "報到結果一眼看懂", b: "大標 68 Black 與業務名 52 Black 只差一級，兩者搶戲", a: "比照取號完成：號碼最大，業務名與三項資訊次之"}
     ]
   },
   {
     id: "p04", name: "張先生", who: "45 歲・有預約但沒帶身分證", goal: "輸入身分證字號報到", block: "擔心旁邊的人看到個資。", flags: {},
     steps: [
-      {s: "home", a: "點「沒帶證件？輸入身分證報到」"},
+      {s: "home", a: "點左下角「我有預約」"},
+      {s: "scanguide", a: "點「沒帶證件？輸入身分證字號」"},
       {s: "idinput", a: "輸入 A123456789 後按「送出報到」"},
       {s: "checked", a: "確認號碼，取走號碼單"}
     ],
@@ -74,7 +77,7 @@ const PERSONAS = [
       {s: "done", svc: "biz", item: 0, a: "看辦理樓層"}
     ],
     checks: [
-      {r: "pass", t: "雇主找得到入口", b: "六張卡同級，雇主徵才在第二排第一張", a: "位置維持，標題與圖示辨識足夠"}
+      {r: "pass", t: "雇主找得到入口", b: "六張卡同級，雇主徵才在第二排第一張", a: "七張卡同級，雇主徵才在第一排第四張；標題與圖示辨識足夠"}
     ]
   },
   {
@@ -87,7 +90,7 @@ const PERSONAS = [
     ],
     checks: [
       {r: "warn", t: "副標能提示履歷服務", b: "副標「初次登記・就業諮詢」沒有提到履歷", a: "文字未改；建議副標改為「登記・諮詢・履歷」"},
-      {r: "pass", t: "第二層選項清楚", b: "項目名 40 Bold、等候 28", a: "維持，並加上預估分鐘"}
+      {r: "pass", t: "第二層選項清楚", b: "項目名 40 Bold、等候 28", a: "維持，只顯示等候人數"}
     ]
   },
   {
@@ -111,20 +114,20 @@ const PERSONAS = [
       {s: "done", svc: "job", item: 1, a: "用號碼單 QR Code 查進度"}
     ],
     checks: [
-      {r: "pass", t: "不靠聲音也知道狀態", b: "取號完成頁有號碼、前方人數、樓層", a: "維持並加預估分鐘"}
+      {r: "pass", t: "不靠聲音也知道狀態", b: "取號完成頁有號碼、前方人數、樓層", a: "維持"}
     ]
   },
   {
-    id: "p10", name: "鄭伯伯", who: "66 歲・識字有限，剛被公司資遣", goal: "不知道要辦什麼，想找人問", block: "看不懂業務名稱。", flags: {},
+    id: "p10", name: "鄭伯伯", who: "66 歲・識字有限，想學一技之長再找工作", goal: "不知道要辦什麼，想找人問", block: "看不懂業務名稱。", flags: {},
     steps: [
-      {s: "home", a: "點黑色卡「還不確定？」"},
+      {s: "home", a: "點右下角「還不確定？」"},
       {s: "sub", svc: "desk", a: "選「業務分流協助」"},
       {s: "printing", svc: "desk", item: 0, a: "等號碼單"},
       {s: "done", svc: "desk", item: 0, a: "拿號碼單到服務台"}
     ],
     checks: [
-      {r: "pass", t: "求助入口與眾不同", b: "唯一的黑色卡", a: "維持"},
-      {r: "pass", t: "每個選項都有圖示", b: "六張卡皆有圖示", a: "維持"}
+      {r: "pass", t: "求助入口找得到，但不搶戲", b: "唯一的黑色卡，比主要業務更顯眼", a: "改為外框卡，固定在右下角；頂部列另有「服務台協助」"},
+      {r: "pass", t: "每個選項都有圖示", b: "六張卡皆有圖示", a: "維持：七張卡皆有圖示"}
     ]
   },
   {
@@ -143,7 +146,8 @@ const PERSONAS = [
   {
     id: "p12", name: "許太太", who: "47 歲・記錯預約日期", goal: "報到失業認定", block: "掃描後查無預約，不知道怎麼辦。", flags: {"appt":false},
     steps: [
-      {s: "home", a: "掃描預約單（點黃色區塊）"},
+      {s: "home", a: "點左下角「我有預約」"},
+      {s: "scanguide", a: "掃描預約單（點畫面模擬）"},
       {s: "scanning", a: "等待讀取"},
       {s: "noappt", a: "看到「查無預約」，按「改取現場號」"},
       {s: "home", a: "點「失業給付」"},
@@ -159,7 +163,8 @@ const PERSONAS = [
   {
     id: "p13", name: "劉先生", who: "55 歲・手指較粗，常按錯", goal: "輸入身分證字號報到", block: "少打一碼就送出。", flags: {"typo":true},
     steps: [
-      {s: "home", a: "點「沒帶證件？輸入身分證報到」"},
+      {s: "home", a: "點左下角「我有預約」"},
+      {s: "scanguide", a: "點「沒帶證件？輸入身分證字號」"},
       {s: "idinput", a: "只輸入 9 碼就按「送出報到」"},
       {s: "iderror", a: "看到格式錯誤，按「重新輸入」"},
       {s: "idinput", a: "補上最後一碼再送出"},
@@ -267,7 +272,7 @@ const PERSONAS = [
       {s: "done", svc: "job", item: 1, a: "取走號碼單"}
     ],
     checks: [
-      {r: "pass", t: "知道還要等多久才敢離開", b: "取號完成頁有前方人數與樓層", a: "維持並加預估分鐘"}
+      {r: "pass", t: "知道還要等多久才敢離開", b: "取號完成頁有前方人數與樓層", a: "維持"}
     ]
   },
   {
@@ -332,8 +337,10 @@ const AFTER = {
     ]
   },
   p10: {
-    svc: "desk", item: 0, mask: "鄭○福", ocr: 0, sign: 0, n: {"call":"看板叫到 S127，前往服務台"}, then: {"svc":"cash","item":0,"no":"A131","mask":"鄭○福","ocr":1,"sign":1,"first":1,"n":{"xfer":"服務台了解狀況後按「轉案」到失業給付，換發 A131，回等候區"}},
-    x: []
+    svc: "desk", item: 0, mask: "鄭○福", ocr: 0, sign: 0, n: {"call":"看板叫到 S127，前往服務台","profile":"服務台人員了解狀況，當場說明各項業務在哪裡辦、要帶什麼"},
+    x: [
+      {r: "pass", t: "轉案不用重新取號", a: "號碼不變（S127），只換櫃臺與樓層；看板、廣播、櫃臺 LED 與手機同步更新"}
+    ]
   },
   p11: {
     svc: "cash", item: 1, mask: "蔡○翰", ocr: 1, sign: 1,
@@ -354,7 +361,7 @@ const AFTER = {
   p14: {
     svc: "job", item: 1, mask: "何○萱", phone: 1, ocr: 0, sign: 0,
     x: [
-      {r: "pass", t: "不用一直盯著看板", a: "手機顯示前方人數與預估時間"}
+      {r: "pass", t: "不用一直盯著看板", a: "手機顯示前方人數，剩 3 位時提醒"}
     ]
   },
   p15: {
@@ -435,16 +442,16 @@ const SV = {
  cash:{zh:'失業給付',en:'Unemployment Benefits',dzh:'初次申請・失業再認定',den:'Claim · Recertify',wait:12,pre:'A',cn:5,sign:['求職登記表','個資蒐集同意書','失業認定申請書'],docs:'身分證、存摺、離職證明',floor:'1F',items:[['初次申請','New Claim',12],['失業認定','Recertification',7],['給付諮詢','Benefit Questions',3]]},
  biz:{zh:'雇主徵才',en:'For Employers',dzh:'職缺刊登・招募媒合',den:'Post Jobs · Hire',wait:1,pre:'D',cn:8,floor:'2F',items:[['職缺刊登','Post a Job',1],['招募媒合','Candidate Matching',2],['徵才活動諮詢','Job Fair Inquiry',1]]},
  people:{zh:'移工業務',en:'Migrant Workers',dzh:'聘僱諮詢・文件申辦',den:'Hiring · Documents',wait:4,pre:'E',cn:9,floor:'2F',items:[['聘僱與轉換諮詢','Hiring & Transfer',4],['文件申辦諮詢','Document Applications',2],['在臺工作權益','Rights at Work',3]]},
- desk:{zh:'還不確定？',en:'Not sure?',dzh:'取服務台協助號',den:'Ask the help desk',tzh:'服務台協助',ten:'Help Desk',wait:2,pre:'S',cn:0,floor:'1F',items:[['業務分流協助','Find the Right Service',2],['操作或無障礙協助','Kiosk or Accessibility Help',1],['其他問題','Something Else',2]],dark:true,icon:'help'}
+ desk:{zh:'還不確定？',en:'Not sure?',dzh:'取服務台協助號',den:'Ask the help desk',tzh:'服務台協助',ten:'Help Desk',wait:2,pre:'S',cn:0,floor:'1F',items:[['業務分流協助','Find the Right Service',2],['操作或無障礙協助','Kiosk or Accessibility Help',1],['其他問題','Something Else',2]],quiet:true,icon:'help'}
 };
-const ORDER=['train','job','cash','biz','people','desk'];
-const SCREENS=[['home','K-01 首頁'],['scanning','K-02A 掃描中'],['idinput','K-02 輸入身分證'],['iderror','K-02C 格式錯誤'],['noappt','K-02B 查無預約'],['checked','K-03 報到成功'],['sub','K-04 選擇項目'],['printing','K-05A 列印中'],['paper','K-05B 缺紙'],['done','K-05 取號完成'],['desk','K-07 服務台協助'],['offline','K-06 暫停服務']];
+/* 首頁卡片順序（4 欄 × 2 列）：第二列第一格＝左下角「我有預約」，最後的「還不確定？」佔兩格 */
+const ORDER=['train','job','cash','biz','appt','people','desk'];
+const SCREENS=[['home','K-01 首頁'],['scanguide','K-01A 預約報到'],['scanning','K-02A 掃描中'],['idinput','K-02 輸入身分證'],['iderror','K-02C 格式錯誤'],['noappt','K-02B 查無預約'],['checked','K-03 報到成功'],['sub','K-04 選擇項目'],['printing','K-05A 列印中'],['paper','K-05B 缺紙'],['done','K-05 取號完成'],['desk','K-07 服務台協助'],['offline','K-06 暫停服務']];
 
-const S={dev:'kiosk',phase:'wait',leg:0,no:null,screen:'home',lang:'zh',large:false,svc:'job',item:0,id:'',flags:{appt:true,paper:true,online:true,auto:false},persona:null,steps:[],step:0,count:10};
+const S={dev:'kiosk',phase:'wait',leg:0,no:null,screen:'home',lang:'zh',large:false,svc:'job',item:0,id:'',flags:{appt:true,paper:true,online:true,auto:false},persona:null,skill:null,hot:null,steps:[],step:0,count:10};
 let timer=null,tick=null;
 const L=(zh,en)=>S.lang==='en'?en:zh;
 const waitTxt=n=>L(`等候 ${n} 人`,`${n} waiting`);
-const estTxt=n=>L(`約 ${n*4} 分`,`about ${n*4} min`);
 const stage=document.getElementById('stage');
 
 const brand=(n,o)=>`<div class="brand" data-brand><img src="${LOGO}" alt="" width="64" height="63"><div><div class="b1">${n||L('竹北就業中心','Zhubei Employment Center')}</div><div class="b2">${o||L('勞動部勞動力發展署桃竹苗分署','Taoyuan–Hsinchu–Miaoli Branch, WDA')}</div></div></div>`;
@@ -470,28 +477,28 @@ function statusScreen({icon,alert,spin,h,t,b,left,right}){
 }
 const R={
  home(){
-  const cards=ORDER.map(k=>{const s=SV[k];return `<button class="card ${s.dark?'dark':''}" data-act="svc:${k}">
+  const cards=ORDER.map(k=>{
+    if(k==='appt')return `<button class="card" data-act="go:scanguide">
+    <div><div class="title">${L('我有預約','I have an appointment')}</div><div class="body muted">${L('預約單・身分證報到','QR slip · ID card')}</div></div>
+    <hr><div class="row between"><span class="strong">${L('預約報到','Check in')}</span>${ico('qr',44)}</div></button>`;
+    const s=SV[k];return `<button class="card ${s.quiet?'quiet wide':''}" data-act="svc:${k}">
     <div><div class="title">${L(s.zh,s.en)}</div><div class="body muted">${L(s.dzh,s.den)}</div></div>
     <hr><div class="row between"><span class="strong">${waitTxt(s.wait)}</span>${ico(s.icon||k,44)}</div></button>`}).join('');
   return `<div class="body-area">
-    <div class="display"><span class="light">${L('您好，','Hello, ')}</span>${L('今天有預約嗎？','do you have an appointment?')}</div>
-    <div class="home-cols flex-1 min-h-0">
-      <div class="home-left">
-        <div class="row gap-3"><span class="pill strong">${L('有預約','Yes')}</span><span class="strong">${L('不用按，直接掃描','No tapping. Just scan.')}</span></div>
-        <div class="scanbox">
-          <button type="button" class="flex flex-col gap-4" data-act="scan">
-            <span class="doc"><i>${ico('qr',37)}</i><span class="body">${L('預約單 QR Code','Appointment QR code')}</span></span>
-            <span class="doc"><i>${ico('scan',43)}</i><span class="body">${L('身分證條碼','ID card barcode')}</span></span>
-          </button>
-          <button type="button" class="dir" data-act="scan"><i>${ico('downleft',50)}</i><span><span class="body block">${L('掃描器位置','Scanner is at the')}</span><span class="title block">${L('螢幕左下方','lower left')}</span></span></button>
-          <button class="manual strong" data-act="go:idinput"><span>${L('沒帶證件？輸入身分證報到','No card? Type ID number')}</span>${ico('next',33)}</button>
-        </div>
-      </div>
-      <div class="home-right">
-        <div class="row gap-3"><span class="pill strong">${L('沒有預約','No')}</span><span class="strong">${L('請選擇辦理業務','Choose a service')}</span></div>
-        <div class="cards">${cards}</div>
-      </div>
-    </div></div>`;
+    <div class="display"><span class="light">${L('您好，','Hello, ')}</span>${L('今天要辦理什麼？','what brings you in today?')}</div>
+    <div class="cards">${cards}</div></div>`;
+ },
+ /* 預約報到說明：兩種可掃描的文件與掃描器位置。實機上對準掃描器就會讀取，原型以點選這些區塊模擬掃描 */
+ scanguide(){
+  const doc=(ic,t,b)=>`<button type="button" class="scan-doc" data-act="scan"><i>${ico(ic,84)}</i><span><span class="title">${t}</span><span class="body">${b}</span></span></button>`;
+  return `<div class="body-area">
+    <div class="display"><span class="light">${L('預約報到　','Check in　')}</span>${L('請掃描其中一項','Scan one of these')}</div>
+    <div class="scan-docs">
+      ${doc('qr',L('預約單 QR Code','Appointment QR code'),L('印在預約單上的方形條碼','The square code printed on your slip'))}
+      ${doc('scan',L('身分證條碼','ID card barcode'),L('國民身分證背面的條碼','The barcode on the back of your ID card'))}
+    </div>
+    <button type="button" class="scan-dir" data-act="scan"><i>${ico('downleft',50)}</i><span><span class="title">${L('掃描器在螢幕左下方','The scanner is at the lower left')}</span><span class="body">${L('對準後自動讀取，不用再按任何按鈕','It reads automatically. No need to tap anything.')}</span></span></button>
+    <div class="row between">${btn('go:home',L('返回首頁','Back to Start'),0,'back')}${btn('go:idinput',L('沒帶證件？輸入身分證字號','No card? Type ID Number'),0,'next')}</div></div>`;
  },
  scanning(){return statusScreen({icon:'scan',spin:true,h:L('正在掃描','Scanning'),t:L('請將預約單 QR Code 或身分證條碼對準下方掃描器。','Hold your QR code or ID barcode over the scanner below.'),b:L('請稍候，勿移開文件。','Please keep it still.'),left:btn('go:home',L('返回首頁','Back to Start'),0,'back'),right:btn('go:idinput',L('改為輸入身分證字號','Type ID Number Instead'),1)})},
  noappt(){return statusScreen({icon:'help',alert:true,h:L('查無預約','No appointment found'),t:L('您可以改取現場號，或洽服務台。','Take a walk-in number, or ask the help desk.'),b:L('請確認預約日期與中心是否正確。','Please check the date and center of your appointment.'),left:btn('go:desk',L('服務台協助','Help Desk')),right:btn('go:home',L('改取現場號','Take a Walk-in Number'),1)})},
@@ -516,7 +523,7 @@ const R={
   const s=SV[S.svc];
   return `<div class="body-area">
     <div><div class="body">${L(s.tzh||s.zh,s.ten||s.en)}　›</div><div class="display">${L('請選擇辦理項目','What do you need today?')}</div></div>
-    <div class="items">${s.items.map((it,i)=>`<button class="item" data-act="item:${i}"><div><div class="title">${L(it[0],it[1])}</div><div class="body">${waitTxt(it[2])}・${estTxt(it[2])}</div></div>${ico('next',44)}</button>`).join('')}</div>
+    <div class="items">${s.items.map((it,i)=>`<button class="item" data-act="item:${i}"><div><div class="title">${L(it[0],it[1])}</div><div class="body">${waitTxt(it[2])}</div></div>${ico('next',44)}</button>`).join('')}</div>
     <div class="flex-1 min-h-0"></div>
     <div class="row">${btn('go:home',L('返回上一頁','Back'),0,'back')}</div></div>`;
  },
@@ -528,7 +535,7 @@ const R={
       <span class="pill strong gap-3">${ico('check',32)}${pill||L('取號完成','Ticket issued')}</span>
       <div class="num">${tno()}</div>
       <div class="display">${name||L(it[0],it[1])}</div>
-      <div class="metrics">${m(L('前方等候','Ahead of you'),L(`${it[2]} 人`,`${it[2]}`))}${m(L('預估等候','Estimated wait'),estTxt(it[2]))}${m(L('辦理樓層','Floor'),s.floor)}</div>
+      <div class="metrics">${m(L('前方等候','Ahead of you'),L(`${it[2]} 人`,`${it[2]}`))}${m(L('辦理樓層','Floor'),s.floor)}</div>
       <div class="row gap-4.5">${ico('down',56)}<span class="title">${L('請從下方出票口取走號碼單','Take your ticket from the slot below')}</span></div>
     </div>
     <div class="row justify-center gap-7"><span class="body" id="cd">${L(`${S.count} 秒後返回首頁`,`Returning to start in ${S.count} s`)}</span>${btn('go:home',L('立即返回','Back Now'))}</div></div>`;
@@ -536,7 +543,7 @@ const R={
 };
 function tno(){return S.no||SV[S.svc].pre+'127'}
 /* ───────── 取號之後：電子看板、手機、櫃臺端、民眾端螢幕 ───────── */
-const PHASES=[['wait','等候中'],['near','剩三位輪到'],['call','叫號'],['missed','過號'],['back','回來報到'],['serve','開始服務'],['profile','民眾資料'],['ocr','文件拍攝'],['sign','推送簽署'],['signed','簽名完成'],['close','結案登錄'],['end','完成']];
+const PHASES=[['wait','等候中'],['near','剩三位輪到'],['call','叫號'],['missed','過號'],['back','回來報到'],['serve','開始服務'],['xfer','轉案'],['profile','民眾資料'],['ocr','文件拍攝'],['sign','推送簽署'],['signed','簽名完成'],['close','結案登錄'],['end','完成']];
 /* 取號之前的階段：服務人員在後台協助預約、產生預約單，民眾用手機掃預約單報到。不放進 PHASES，避免影響其他裝置的階段順序 */
 const PRE=[['book','協助預約','counter'],['booked','產生預約單','counter'],['appt','手機報到','phone']];
 const isPre=p=>PRE.some(x=>x[0]===p),preDev=p=>(PRE.find(x=>x[0]===p)||[])[2];
@@ -635,7 +642,6 @@ DEV.phone=()=>{const p=S.phase,i=pi(p),no=tno(),fl=SV[S.svc].floor;
  return `<div class="ph"><div class="pad">${top}<div class="display"><span class="light">${head[0]}</span><br>${head[1]}</div>
   <div class="tcard"><div class="row between"><span class="strong">${svcName()}｜${itemName()}</span>${i<=1?'<span class="dot spin"></span>':''}</div><div class="num">${no}</div>
    <div class="kv"><span class="body">${L('前方等候','Ahead')}</span><span class="title">${i<=1?L(`${ahead()} 人`,`${ahead()}`):'0'}</span></div>
-   <div class="kv"><span class="body">${L('預估等候','Estimated')}</span><span class="title">${i<=1?estTxt(ahead()):'—'}</span></div>
    <div class="kv"><span class="body">${L('辦理位置','Where')}</span><span class="title">${fl}・${cLabel()}</span></div></div>
   <div class="note body">${note}</div></div>
   <div class="island ${p==='near'?'spot':''}"><span class="row gap-2.5"><span class="dot"></span><span class="strong">${no}</span></span><span class="strong">${i<=1?L(`前方 ${ahead()} 位`,`${ahead()} ahead`):p==='end'?L('已完成','Done'):L('服務中','In service')}</span></div></div>`};
@@ -658,7 +664,7 @@ DEV.citizen=()=>{const p=S.phase,i=pi(p),[dt,tm]=clock(),docs=signDocs();
     <div class="fld body"><span>${L('姓名','Name')}</span><span>${mask()}</span></div><div class="fld body"><span>${L('身分證字號','ID number')}</span><span>A12••••789</span></div><div class="fld body"><span>${L('通訊地址','Address')}</span><span>新竹縣竹北市光明六路 ○○ 號</span></div>
     <div class="body">${L('以上資料由系統帶入（淺綠底），如有錯誤請告知承辦人。','Green fields were filled in by the system. Tell your officer if anything is wrong.')}</div></div></div>
   <div class="row between"><span class="strong">${L(`我同意以同一簽名套用至上列 ${docs.length} 份文件`,`I agree to use one signature for all ${docs.length} documents`)}</span>${done?btn('ph:sign',L('重簽','Sign Again')):btn('ph:signed',L('在簽名板上簽名','Sign on the Pad'),1)}</div>`}
- else{const idx={serve:0,profile:0,ocr:1,sign:2,signed:2,close:3}[p];
+ else{const idx={serve:0,xfer:0,profile:0,ocr:1,sign:2,signed:2,close:3}[p];
   const stp=[L('確認身分','Confirm identity'),L('拍攝文件','Scan documents'),L('簽署文件','Sign documents'),L('登錄結案','Wrap up')];
   c=`<div class="display"><span class="light">${L('服務進行中','In service')}</span><br>${itemName()}</div><div class="flex flex-col gap-4">${stp.map((t,k)=>`<div class="doc1 ${k===idx?'cur':''}"><span class="tick ${k<idx?'':'off'}">${k<idx?ico('check',22):''}</span><span class="title">${t}</span></div>`).join('')}</div>`}
  return `<div class="cz">${side}<div class="main"><div class="cont">${c}</div><div class="foot"><span class="row gap-5"><span class="chip y strong">${L('公告','Notice')}</span><span class="body">${L('本中心服務時間 08:00–17:00','Open 08:00–17:00')}</span></span><span class="body">${dt}　${tm}</span></div></div></div>`};
@@ -670,6 +676,27 @@ const cStrip=()=>{const i=pi(S.phase),st=[['profile','身分'],['ocr','文件'],
  const cur=p=>pi(p)===i||(p==='sign'&&S.phase==='signed');
  return `<div class="strip"><span class="row gap-4"><span class="chip strong bg-success"><span class="dot bg-white"></span>服務中</span><span class="title text-spot">${tno()}</span><span class="body">${SV[S.svc].tzh||SV[S.svc].zh}｜${SV[S.svc].items[S.item][0]}・${mask()} A12••••789</span><span class="chip strong bg-muted"><span class="dot bg-alert"></span>錄音中</span></span>
  <span class="row gap-2">${st.map(([p,t])=>`<span class="chip strong ${cur(p)?'w':pi(p)<i?'bg-success':'bg-muted'}">${pi(p)<i&&!cur(p)?'✓ ':''}${t}</span>`).join('<span class="body">›</span>')}<button class="cb y strong ml-3" data-act="ph:close">完成服務</button></span></div>`};
+
+/* 轉案：查詢號碼→檢視櫃臺狀態→選擇目標櫃臺→確認轉案。號碼不變，只換櫃臺與樓層 */
+const xferThen=()=>{const t=S.persona&&S.persona.af&&S.persona.af.then;return t&&!S.leg?t:null};
+const xferTo=()=>{const t=xferThen();return t?t.svc:(S.svc==='train'?'job':'train')};
+/* 櫃臺一覽（示意值）：[櫃臺號, 業務, 目前狀態]；狀態空字串＝可叫號，其餘為服務中的號碼、pause、off */
+const XC=[[1,'cash','A044'],[2,'job','B126'],[3,'job',''],[4,'cash','pause'],[5,'cash','A045'],[6,'train','C012'],[7,'train',''],[8,'biz','pause'],[9,'people','E008'],[10,'people','off']];
+function xferModal(){const to=xferTo(),ts=SV[to],th=xferThen(),ti=th?th.item:0,src=SV[S.svc];
+ const tile=([n,k,v])=>{const on=n===ts.cn,st=v==='pause'?'pause':v==='off'?'off':v?'':'free';
+  return `<div class="xt ${st}${on?' on':''}"><div class="row between"><span class="strong">${n} 號</span>${on?'<span class="strong pick">✓ 已選擇</span>':''}</div><span class="title">${st==='pause'?'∥ 暫停':st==='off'?'⊘ 離線':st==='free'?'○ 可叫號':v}</span><span class="body">${SV[k].zh}</span></div>`};
+ const fl=f=>`<span class="strong">${f==='1F'?'一樓':'二樓'}</span><div class="xg">${XC.filter(c=>SV[c[1]].floor===f).map(tile).join('')}</div>`;
+ const lg=(c,t)=>`<span class="row gap-2"><i class="sw ${c}"></i>${t}</span>`;
+ return `<div class="modal"><div class="dlg">
+  <div class="row between"><span class="row gap-4"><span class="title">轉案</span><span class="row gap-1.5"><span class="chip s strong">一樓</span><span class="chip s strong">二樓</span><span class="chip strong">全部</span></span></span><span class="body muted">選擇要轉往的櫃臺</span></div>
+  <div class="row gap-6 items-stretch">
+   <div class="col flex-1 gap-3">${fl('1F')}${fl('2F')}<div class="row body gap-5 mt-1">${lg('','服務中')}${lg('free','可叫號')}${lg('pause','暫停')}${lg('off','離線')}</div></div>
+   <div class="xs"><span class="strong">轉案內容</span>
+    <div class="wc"><span class="body muted">目前</span><span class="title">${tno()}　${mask()}</span><span class="body">${cn()?cn()+' 號櫃臺':'服務台'}・${src.floor}｜${src.tzh||src.zh}</span></div>
+    <div class="wc"><span class="body muted">轉往</span><span class="title">${ts.cn} 號櫃臺・${ts.floor}</span><span class="body">${ts.zh}・等候 ${ts.wait} 人</span><span class="row gap-1.5 flex-wrap mt-1.5">${ts.items.map((it,k)=>`<span class="chip strong ${k===ti?'y':'s'}">${it[0]}</span>`).join('')}</span></div>
+    <span class="body">號碼不變，民眾不用重新取號；看板、語音廣播、櫃臺 LED 與手機進度頁同步更新。</span>
+    <span class="row body gap-2.5"><span class="tick size-6">${ico('check',14)}</span>補印轉案單（原號碼、新業務與樓層）</span>
+    <div class="flex-1"></div><button class="cb y big title" data-act="transfer">確認轉案</button><button class="cb strong" data-act="ph:serve">取消</button></div></div></div></div>`}
 
 DEV.counter=()=>{const p=S.phase,i=pi(p),s=SV[S.svc],it=s.items[S.item],nm=(s.tzh||s.zh)+'｜'+it[0],appt=S.no==='A128';
  const afterDocs=hasSign()?'sign':'close';
@@ -684,14 +711,14 @@ DEV.counter=()=>{const p=S.phase,i=pi(p),s=SV[S.svc],it=s.items[S.item],nm=(s.tz
     :`<div class="col w-120"><div class="card2 s"><span class="strong">${day} 預約狀況</span>${[['10:00','已滿（3／3）'],['10:30','尚餘 2 位'],['11:00','尚餘 3 位'],['11:30','尚餘 1 位']].map(x=>`<div class="row between"><span class="body">${x[0]}</span><span class="strong">${x[1]}</span></div>`).join('')}</div>
      <div class="card2 hl"><span class="row strong gap-2"><span class="dot"></span>預約流程</span><span class="body">預約只能由服務人員在這裡建立。建立後系統產生預約單，民眾當天用手機掃描預約單上的 QR Code，查看號碼並報到。</span></div><div class="flex-1"></div></div>`;
    return `<div class="ct">${cTop('book')}<div class="pg">${form}${side}</div></div>`}
- if(i<=pi('serve')||p==='end'){
-  const mine=i<=1,lost=p==='missed'||p==='back',late=!!(S.persona&&S.steps[S.step]&&S.steps[S.step].late);
-  const rows=[['B320','失業給付｜初次申請','現場','過號','取號 10:15','12 分',0],(lost?[tno(),nm,'現場',p==='back'?'過號・已回來':'過號','叫號 10:32・保留至 11:02','14 分',1]:[mine?tno():'B128',mine?nm:'失業給付｜失業認定',appt||!mine?'預約':'現場',appt||!mine?'已報到':'候位',appt||!mine?'預約 10:30・報到 10:21':'取號 10:24','06 分',mine?1:2]),['B129','失業給付｜失業認定','現場','候位','取號 09:52','35 分',0],['B210','失業給付｜給付諮詢','預約','預約未報到','預約 11:30','—',2]];
+ if(i<=pi('xfer')||p==='end'){
+  const mine=i<=1,xf=mine&&!!S.leg,lost=p==='missed'||p==='back',late=!!(S.persona&&S.steps[S.step]&&S.steps[S.step].late);
+  const rows=[['B320','失業給付｜初次申請','現場','過號','取號 10:15','12 分',0],(lost?[tno(),nm,'現場',p==='back'?'過號・已回來':'過號','叫號 10:32・保留至 11:02','14 分',1]:[mine?tno():'B128',mine?nm:'失業給付｜失業認定',xf?'轉案':appt||!mine?'預約':'現場',appt||!mine?'已報到':'候位',xf?'取號 10:24・轉案 10:41':appt||!mine?'預約 10:30・報到 10:21':'取號 10:24',xf?'17 分':'06 分',mine?1:2]),['B129','失業給付｜失業認定','現場','候位','取號 09:52','35 分',0],['B210','失業給付｜給付諮詢','預約','預約未報到','預約 11:30','—',2]];
   const two=(a,b)=>`<div class="row gap-3">${a}${b}</div>`;
   const hero=lost?`<div><div class="row gap-3"><span class="body">目前服務</span><span class="chip o strong">${p==='back'?'過號・已回來報到':'已過號・號碼保留 30 分鐘'}</span></div><div class="display">${p==='back'?tno()+' 已回來報到':'可叫下一號'}</div><div class="body">${p==='back'?'系統已排在目前這一位之後，按「重新叫號」請他到櫃臺':tno()+' 已移入過號保留；民眾回來報到後不用重新取號'}</div></div><div class="col w-110">${p==='back'?`<button class="cb y big title" data-act="ph:call">重新叫號　${tno()}</button>`:'<button class="cb y big title">叫下一號</button>'}${two('<button class="cb strong flex-1">暫停服務</button>','<button class="cb strong flex-1">人工取號</button>')}</div>`
    :i<=1||p==='end'?`<div><div class="body">目前服務</div><div class="display">${p==='end'?'已結案，可叫下一號':'尚未叫號'}</div><div class="body">候位 ${rows.length} 位・最久已等 35 分</div></div><div class="col w-110"><button class="cb y big title" data-act="ph:call">叫下一號${mine?'　'+tno():''}</button>${two('<button class="cb strong flex-1">暫停服務</button>','<button class="cb strong flex-1">人工取號</button>')}</div>`
    :p==='call'?`<div><div class="row gap-3"><span class="body">目前服務</span><span class="chip ${late?'o':'y'} strong">${late?'已叫號 3 分鐘・民眾未到':'已叫號・等待民眾到櫃臺'}</span></div><div class="num">${tno()}</div><div class="title">${nm}</div><div class="body mt-2.5">叫號 1 分鐘後自動再叫一次；3 分鐘未到會提醒，可按「過號」</div></div><div class="col w-110"><button class="cb y big title" data-act="ph:serve">開始服務</button>${two('<button class="cb strong flex-1" data-act="ph:call">重新叫號</button>','<button class="cb strong flex-1" data-act="ph:missed">過號</button>')}</div>`
-   :`<div><div class="row gap-3"><span class="body">目前服務</span><span class="chip strong bg-success"><span class="dot bg-white"></span>服務中</span></div><div class="num">${tno()}</div><div class="title">${nm}</div><div class="row body gap-3.5 mt-2.5"><span>${appt?'預約 10:30':'現場取號'}</span><span>已服務 02:10</span><span class="chip strong bg-muted"><span class="dot bg-alert"></span>錄音中</span></div></div><div class="col w-110"><button class="cb y big title" data-act="ph:profile">民眾資料</button>${two('<button class="cb strong flex-1">暫停服務</button>','<button class="cb strong flex-1" data-act="transfer">轉案</button>')}</div>`;
+   :`<div><div class="row gap-3"><span class="body">目前服務</span><span class="chip strong bg-success"><span class="dot bg-white"></span>服務中</span></div><div class="num">${tno()}</div><div class="title">${nm}</div><div class="row body gap-3.5 mt-2.5"><span>${appt?'預約 10:30':'現場取號'}</span><span>已服務 02:10</span><span class="chip strong bg-muted"><span class="dot bg-alert"></span>錄音中</span></div></div><div class="col w-110"><button class="cb y big title" data-act="ph:profile">民眾資料</button>${two('<button class="cb strong flex-1">暫停服務</button>','<button class="cb strong flex-1" data-act="ph:xfer">轉案</button>')}</div>`;
   return `<div class="ct">${cTop('serve')}<div class="pg"><div class="col flex-1">
    <div class="hero">${hero}</div>
    <div class="card2 flex-1"><div class="row between"><span class="row gap-3.5 items-baseline"><span class="title">候位清單</span><span class="body muted">共 ${rows.length} 位・預約 2・現場 2</span></span><span class="row gap-1.5"><span class="chip strong">全部</span><span class="chip s strong">預約</span><span class="chip s strong">現場</span></span></div>
@@ -699,13 +726,13 @@ DEV.counter=()=>{const p=S.phase,i=pi(p),s=SV[S.svc],it=s.items[S.item],nm=(s.tz
    <div class="col w-105"><div class="card2 s"><span class="strong">我的狀態</span><span class="row gap-1.5"><span class="chip strong">上線服務</span><span class="chip w strong">暫停</span><span class="chip w strong">離線</span></span><span class="body muted">今日排班：現場服務・08:30–17:30</span></div>
     <div class="row gap-3">${[['今日已服務','3 人次'],['平均處理','16 分'],['等候中',rows.length+' 位']].map(x=>`<div class="card2 s flex-1 gap-1"><span class="body">${x[0]}</span><span class="title">${x[1]}</span></div>`).join('')}</div>
     <div class="card2 hl"><span class="row strong gap-2"><span class="dot"></span>預約性專案業務提醒</span><span class="body">陳○明　失業給付｜給付諮詢・14:00<br>13:52 已報到・已等候 6 分・不經現場叫號</span><span class="row gap-2.5"><button class="cb k strong">已接待</button><button class="cb strong">找不到民眾</button></span></div>
-    <div class="flex-1"></div><button class="cb al strong">緊急求助</button></div></div></div>`}
+    <div class="flex-1"></div><button class="cb al strong">緊急求助</button></div></div>${p==='xfer'?xferModal():''}</div>`}
  const inp=(l,v)=>`<div><div class="body muted">${l}</div><div class="inp body">${v}</div></div>`;
  let body;
  /* flex-[1.6]／flex-[1.3]：民眾資料、文件拍攝兩頁左欄與右欄的寬度比例，各只用一次，不另建 token */
  if(p==='profile') body=`<div class="col flex-[1.6]"><div class="title">民眾資料</div>${appt?`<div class="card2 s bg-appt"><span class="strong">此民眾有預約　${nm}　10:30</span><span class="body">應備文件：${s.docs||'無'}</span></div>`:''}
    <div class="card2"><span class="strong">基本資料</span><div class="g2">${inp('姓名',mask())}${inp('身分證字號','A12••••789')}${inp('出生日期','民國 ○○ 年 ○ 月 ○ 日')}${inp('聯絡電話','0912-•••-678')}</div>${inp('通訊地址','新竹縣竹北市光明六路 ○○ 號')}
-    <span class="strong">本次服務登錄</span><div class="g2">${inp('服務項目',it[0])}${inp('個案來源',appt?'預約':'現場取號')}</div>${inp('備註',af().memo||'（選填）')}
+    <span class="strong">本次服務登錄</span><div class="g2">${inp('服務項目',it[0])}${inp('個案來源',S.leg?'服務台轉案':appt?'預約':'現場取號')}</div>${inp('備註',af().memo||'（選填）')}
     <div class="row justify-end gap-2.5"><button class="cb strong" data-act="ph:ocr">文件掃描帶入資料</button><button class="cb y strong" data-act="ph:${hasOcr()?'ocr':afterDocs}">儲存，下一步</button></div></div></div>
    <div class="col card2 s flex-1"><span class="row gap-1.5"><span class="chip strong">服務歷程</span><span class="chip w strong">已掃描文件</span><span class="chip w strong">已簽文件</span></span>${af().first?'<span class="body">第一次來，沒有服務歷程。</span>':[['115/11/27 14:20',nm,'承辦：王小明'],['115/11/20 09:45','求職登記','承辦：林大明・推介 3 個職缺']].map(h=>`<div class="tl"><span class="dot bg-success mt-2"></span><div><div class="body muted">${h[0]}</div><div class="strong">${h[1]}</div><div class="body">${h[2]}</div></div></div>`).join('')}</div>`;
  else if(p==='ocr') body=`<div class="col card2 flex-[1.3]"><div class="row between"><span class="title">文件拍攝</span><button class="cb strong">查詢已存文件</button></div><div class="cam"><div class="idc"><div class="strong">身分證正面（示意）</div><span class="title">${mask()}</span><span class="body">A12••••789</span><span class="body">民國 ○○ 年 ○ 月 ○ 日</span></div></div>
@@ -718,11 +745,12 @@ DEV.counter=()=>{const p=S.phase,i=pi(p),s=SV[S.svc],it=s.items[S.item],nm=(s.tz
  else body=`<div class="col card2 flex-1 max-w-225 mx-auto"><span class="title">結案登錄</span>${[['身分確認',1],['文件拍攝',hasOcr()],['文件簽署',hasSign()],['錄音存檔',1]].map(x=>`<div class="row between inp"><span class="strong">${x[0]}</span><span class="chip strong ${x[1]?'s':'w'}">${x[1]?'✓ 完成':'本次不需要'}</span></div>`).join('')}<span class="strong">服務結果</span><span class="row gap-2"><span class="chip strong">已完成</span><span class="chip s strong">需補件</span><span class="chip s strong">轉介其他單位</span><span class="chip s strong">另約時間</span></span>${inp('備註',af().memo||'（選填）')}<div class="flex-1"></div><div class="row justify-end gap-2.5"><button class="cb strong" data-act="ph:profile">返回修改</button><button class="cb y strong" data-act="ph:end">儲存並結案</button></div></div>`;
  return `<div class="ct">${cTop(p==='signed'?'sign':p==='close'?'':p)}<div class="pg flex-col gap-4.5">${cStrip()}<div class="row flex-1 min-h-0 gap-6 items-stretch">${body}</div></div></div>`};
 
-/* 角色旅程：取號機步驟＋取號之後 */
-function tail(a,out){const n=a.n||{},sv=SV[a.svc],fl=sv.floor,cl=sv.cn?sv.cn+' 號櫃臺':'服務台';
+/* 角色旅程：取號機步驟＋取號之後
+   by＝這一步是別的裝置上的按鈕觸發的（列在流程清單裡，讓人看得出畫面為什麼變了） */
+function tail(a,out){const n=a.n||{},sv=SV[a.svc],fl=sv.floor,cl=sv.cn?sv.cn+' 號櫃臺':'服務台',who=sv.cn?'就服員':'服務台人員';
  if(!a.pcheck)out.push({d:'board',p:'wait',a:n.wait||`到 ${fl} 等候區，從電子看板確認目前叫到幾號`}); /* pcheck：已用手機掃預約單報到，直接接手機進度頁 */
  if(a.phone){out.push({d:'phone',p:'wait',a:n.pwait||'掃號碼單上的 QR Code，用手機看前方人數'});out.push({d:'phone',p:'near',a:'剩 3 位時手機提醒，回到等候區'});}
- out.push({d:a.phone?'phone':'board',p:'call',a:n.call||`叫到自己的號碼，前往 ${cl}`});
+ out.push({d:a.phone?'phone':'board',p:'call',by:`${who}按「叫下一號」：看板、語音廣播、櫃臺 LED 與手機同步`,a:n.call||`叫到自己的號碼，前往 ${cl}`});
  if(a.miss){ /* 過號：號碼保留、報到後由就服員重新叫號，不用重新取號 */
   out.push({d:'counter',p:'call',late:1,a:'沒有人到櫃臺。叫號 1 分鐘後系統自動再叫一次；3 分鐘仍未到，櫃臺端提醒就服員'});
   out.push({d:'counter',p:'missed',a:'就服員按「過號」：號碼移入過號保留（30 分鐘），櫃臺接著叫下一號'});
@@ -732,18 +760,37 @@ function tail(a,out){const n=a.n||{},sv=SV[a.svc],fl=sv.floor,cl=sv.cn?sv.cn+' �
   out.push({d:'counter',p:'back',a:'櫃臺端看到「過號・已回來」，目前這一位辦完後按「重新叫號」'});
   out.push({d:'board',p:'call',a:`看板再次推入自己的號碼，前往 ${cl}`});}
  out.push({d:'citizen',p:'call',a:'走到櫃臺，民眾端螢幕顯示自己的號碼，確認沒有走錯'});
- out.push({d:'counter',p:'serve',a:'就服員按「開始服務」，開始錄音'});
- if(a.then){out.push({d:'board',p:'wait',leg:1,a:a.then.n.xfer});tail(a.then,out);out.splice(out.length-0,0);return;}
- out.push({d:'counter',p:'profile',a:n.profile||'就服員確認民眾資料與本次服務項目'});
+ out.push({d:'counter',p:'serve',a:`${who}按「開始服務」，開始錄音`});
+ if(a.then){out.push({d:'counter',p:'xfer',a:a.then.n.pick||`${who}按「轉案」，選擇要轉往的櫃臺`});out.push({d:'board',p:'wait',leg:1,a:a.then.n.xfer});tail(a.then,out);return;}
+ out.push({d:'counter',p:'profile',a:n.profile||`${who}確認民眾資料與本次服務項目`});
  if(a.ocr)out.push({d:'counter',p:'ocr',a:'拍攝證件，系統辨識後自動帶入欄位'});
- if(a.sign&&sv.sign){out.push({d:'counter',p:'sign',a:'就服員把文件推送到民眾端螢幕'});out.push({d:'citizen',p:'sign',a:n.sign||'在螢幕上檢視文件，在簽名板簽名'});out.push({d:'counter',p:'signed',a:'簽名回傳，套印機關印章並存檔'});}
- out.push({d:'counter',p:'close',a:'就服員登錄服務結果並結案'});
+ if(a.sign&&sv.sign){out.push({d:'counter',p:'sign',a:'就服員把文件推送到民眾端螢幕'});out.push({d:'citizen',p:'sign',a:n.sign||'在螢幕上檢視文件，在簽名板簽名'});
+  if(a.resign){out.push({d:'citizen',p:'signed',a:'簽完發現簽歪了，按「重簽」'});out.push({d:'citizen',p:'sign',a:'清除原簽名，在簽名板再簽一次'});}
+  out.push({d:'counter',p:'signed',a:'簽名回傳，套印機關印章並存檔'});}
+ out.push({d:'counter',p:'close',a:`${who}登錄服務結果並結案`});
  out.push({d:'citizen',p:'end',a:n.end||'服務完成，帶走證件離開'});
 }
-function journey(P){const a=P.af,out=((a&&a.before)||[]).map(x=>({...x})).concat(P.steps.map(s=>({d:'kiosk',...s})));if(!a)return out;(a.pre||[]).forEach(x=>out.push(x));tail(a,out);
+function journey(P){const a=P.af,out=((a&&a.before)||[]).map(x=>({...x})).concat(P.steps.map(s=>({d:'kiosk',...s})));if(!a)return out;(a.pre||[]).forEach(x=>out.push({...x,pre:1}));tail(a,out);
  // 轉案後第二段的第一步已由轉案步驟取代，移除重複的等候步驟
  for(let k=out.length-1;k>0;k--)if(out[k].d==='board'&&out[k].p==='wait'&&out[k-1].leg)out.splice(k,1);
  return out}
+/* 流程分段：報到取號、等候叫號、轉案、臨櫃服務、文件拍攝、電子簽章、結案 */
+const FLOWN={book:'協助預約',take:'取號報到',wait:'等候叫號',xfer:'轉案',serve:'臨櫃服務',scan:'文件拍攝',sign:'電子簽章',close:'結案'};
+function flowOf(s){if(s.d==='kiosk'||s.pre||s.p==='appt')return 'take';const p=s.p;
+ if(p==='book'||p==='booked')return 'book';
+ if(p==='xfer'||s.leg)return 'xfer';
+ if(['wait','near','call','missed','back'].includes(p))return s.d==='citizen'?'serve':'wait';
+ return p==='serve'||p==='profile'?'serve':p==='ocr'?'scan':p==='sign'||p==='signed'?'sign':'close'}
+/* 下一步要按的按鈕：照目前這一步與下一步，從畫面上找出會把流程往下帶的那一顆 */
+function hotEl(){const c=S.steps[S.step],n=S.steps[S.step+1];if(!S.persona||!c||!n)return null;let sel;
+ if(c.d==='kiosk'){if(S.dev!=='kiosk'||S.screen!==c.s||n.d!=='kiosk'||['printing','scanning'].includes(c.s))return null;
+  sel=c.s==='idinput'?'[data-act="submit"]':n.s==='sub'?`[data-act="svc:${c.s==='desk'?'desk':n.svc}"]`:n.s==='printing'?`[data-act="item:${n.item}"]`:n.s==='scanning'?'.scan-dir':`[data-act="go:${n.s}"]`;
+  return stage.querySelector('.body-area '+sel)||stage.querySelector(sel)}
+ if(S.dev!==c.d||S.phase!==c.p||n.d==='kiosk')return null;
+ sel=n.leg?'[data-act="transfer"]':c.p==='appt'?'[data-act="checkin"]':c.d==='phone'&&c.p==='call'&&n.d==='citizen'?'[data-act="ph:serve"]':`[data-act="ph:${n.p}"]`;
+ const m=[...stage.querySelectorAll(sel)].filter(e=>!e.closest('.top'));
+ return m.find(e=>e.classList.contains('big'))||m[m.length-1]||null}
+const hotLabel=el=>el.matches('.scan-dir')?'模擬掃描':((el.querySelector('.title')||el).textContent||'').replace(/\s+/g,' ').trim();
 
 
 function render(){
@@ -751,6 +798,7 @@ function render(){
   stage.lang=S.lang==='en'?'en':'zh-Hant';
   stage.innerHTML=S.dev==='kiosk'?nav()+R[S.screen]():DEV[S.dev]();
   if(S.dev==='board')bdMotion();
+  {const h=hotEl();S.hot=h?hotLabel(h):null;if(h)h.classList.add('hot');}
   // 號碼單
   const tw=document.getElementById('ticketWrap');
   if(S.dev==='kiosk'&&['done','checked','printing','paper'].includes(S.screen)){
@@ -762,7 +810,7 @@ function render(){
       <div class="qr"></div><div class="tk-b">${L('進度查詢｜示範 QR Code','Check progress | sample QR code')}</div>
       <div class="tk-b">${L(`${d.getFullYear()-1911}/${p(d.getMonth()+1)}/${p(d.getDate())}　${p(d.getHours())}:${p(d.getMinutes())}　取號`,`${d.getFullYear()}/${p(d.getMonth()+1)}/${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}`)}</div>`;
   } else tw.classList.add('hidden');
-  renderPanel();
+  renderPanel();renderCap();fit();
 }
 function track(){const nx=S.steps[S.step+1];if(!nx)return;if(nx.d==='kiosk'?(S.dev==='kiosk'&&S.screen===nx.s):(S.dev===nx.d&&S.phase===nx.p)){S.step++;if(nx.leg)applyLeg()}}
 function applyLeg(){const t=S.persona.af.then;S.leg=1;S.svc=t.svc;S.item=t.item;S.no=t.no||null}
@@ -772,7 +820,7 @@ function go(screen,opt={}){
   clearTimeout(timer);clearInterval(tick);
   if(!S.flags.online && !['offline','desk'].includes(screen) && !opt.force) screen='offline';
   if(screen==='home'&&S.screen!=='iderror') S.id='';
-  if(screen==='idinput'&&S.screen==='home') S.id='';
+  if(screen==='idinput'&&(S.screen==='home'||S.screen==='scanguide')) S.id='';
   S.screen=screen;S.dev='kiosk';
   if(screen==='done'||screen==='paper')S.phase='wait';
   if(screen==='checked'){S.svc='cash';S.item=1;S.no='A128';S.phase='wait';}
@@ -784,12 +832,13 @@ function go(screen,opt={}){
 }
 stage.addEventListener('click',e=>{
   const el=e.target.closest('[data-act]');if(!el)return;
+  if(el.classList.contains('hot'))return hop(); /* 亮框按鈕：照角色流程往下一步，換裝置時跳出提示 */
   const [a,v]=el.dataset.act.split(':');
   if(a==='go')go(v);
   else if(a==='svc'){S.svc=v;go('sub')}
   else if(a==='item'){S.item=+v;if(!(S.persona&&S.persona.af&&S.persona.af.no))S.no=null;go('printing')}
   else if(a==='ph')setPhase(v==='serve'&&pi(S.phase)<pi('call')?S.phase:v)
-  else if(a==='transfer'){const k=S.steps.findIndex(x=>x.leg);if(k>=0)jumpStep(k);else{S.svc='cash';S.item=0;S.no='A131';setPhase('wait')}}
+  else if(a==='transfer'){const k=S.steps.findIndex(x=>x.leg);if(k>=0)jumpStep(k);else{const n=tno(),to=xferTo();S.svc=to;S.item=0;S.no=n;setPhase('wait')}} /* 轉案：號碼不變 */
   else if(a==='checkin'){S.svc='cash';S.item=1;S.no='A128';setPhase('wait')}
   else if(a==='scan')go('scanning');
   else if(a==='lang'){S.lang=S.lang==='en'?'zh':'en';render()}
@@ -799,63 +848,146 @@ stage.addEventListener('click',e=>{
   else if(a==='submit'){/^[A-Z][0-9]{9}$/.test(S.id)?go(S.flags.appt?'checked':'noappt'):go('iderror')}
 });
 
+/* ───────── 展示用角色與突發狀況 ─────────
+   展示只留四位核心角色，各代表一條主線；其餘情境收成各角色的「突發狀況」，點選後把那個狀況的步驟接進主線。
+   其餘情境的資料仍留在檔案裡（突發狀況會借用它們的取號機步驟），但不再提供選單。 */
+const CORE={
+ p01:{tag:'現場取號',line:'沒有預約，第一次申請失業給付'},
+ p22:{tag:'預約報到',line:'就服員協助預約，當天用手機報到'},
+ p10:{tag:'服務台分流',line:'不確定辦什麼，先問服務台'},
+ p05:{tag:'外語・手機看進度',line:'English 介面，到 2F 辦移工業務'}};
+const ROLES=Object.keys(CORE).map(id=>PERSONAS.findIndex(p=>p.id===id));
+const KS=id=>PERSONAS.find(p=>p.id===id).steps.map(s=>({...s})); /* 借用其他情境的取號機步驟 */
+const KIOSKIN=a=>({phone:0,pcheck:0,before:a.before.slice(0,2)});   /* 預約者改在取號機報到：保留「就服員協助預約」兩步 */
+/* t＝狀況　d＝系統怎麼接住　flags／steps／af＝套到角色上的差異　on＝預設開啟 */
+const SKILLS={
+ p01:[
+  {id:'large',t:'字太小，看不清楚',d:'按右上「大字高對比」：字級放大，色塊改成黑框白底。',flags:{large:true},
+   steps:s=>s.map((x,k)=>k?x:{...x,a:'先按右上「大字高對比」，再點「失業給付」'})},
+  {id:'paper',t:'取號時印表機沒紙',d:'號碼已經排進候位，畫面直接寫出號碼；服務台補印，不用重新取號。',flags:{paper:false},
+   steps:s=>s.slice(0,3).concat([{s:'paper',svc:'cash',item:0,a:'看到缺紙，畫面上有自己的號碼，按「服務台協助」'},{s:'desk',a:'到 1F 服務台'}]),
+   af:{pre:[{d:'counter',p:'wait',a:'服務台人員在候位清單找到 A127，補印號碼單'}]}},
+  {id:'offline',t:'取號機暫停服務',d:'系統維護或斷線時，服務台改用「人工取號」發號，恢復後補登。',flags:{online:false},
+   steps:()=>KS('p20'),af:{pre:[{d:'counter',p:'wait',a:'服務台以「人工取號」發給 A127，系統恢復後補登'}]}},
+  {id:'miss',t:'離開座位，錯過叫號',d:'號碼保留 30 分鐘；回來報到後排在下一位，由就服員重新叫號。',
+   af:{miss:1,n:{call:'人在洗手間，沒聽到廣播；看板叫到 A127，但沒有人到 5 號櫃臺'}}},
+  {id:'resign',t:'簽名簽歪了',d:'民眾端螢幕按「重簽」，清除後再簽一次。',af:{resign:1}}],
+ p22:[
+  {id:'kiosk',t:'沒帶手機',d:'改到取號機掃預約單 QR Code 報到，不用再選業務。',steps:()=>KS('p03'),
+   af:a=>({...KIOSKIN(a),n:{wait:'已報到（預約 10:30），到 1F 等候區'}})},
+  {id:'noid',t:'預約單和證件都沒帶',d:'在取號機輸入身分證字號報到，畫面遮住中間四碼；櫃臺口頭核對後註記。',steps:()=>KS('p04'),
+   af:a=>({...KIOSKIN(a),ocr:0,memo:'未攜帶身分證，口頭核對',n:{profile:'沒帶身分證：就服員口頭核對資料，備註註記'}})},
+  {id:'typo',t:'身分證字號少打一碼',d:'送出時先檢查格式，告訴他少了什麼，回去補一碼就好。',flags:{typo:true},steps:()=>KS('p13'),af:KIOSKIN},
+  {id:'noappt',t:'記錯日期，查無預約',d:'畫面直接給兩條路：改取現場號，或找服務台。',flags:{appt:false},steps:()=>KS('p12'),
+   af:a=>({...KIOSKIN(a),no:null})}],
+ p10:[
+  {id:'xfer',on:1,t:'要到別的櫃臺辦：轉案到 2F',d:'服務台按「轉案」選櫃臺。號碼不變、不用重新取號；看板、廣播與手機同步改到 2F。',
+   af:{then:{svc:'train',item:0,no:'S127',mask:'鄭○福',ocr:0,sign:0,n:{pick:'服務台人員了解狀況後按「轉案」，選 2F 職業訓練 7 號櫃臺',xfer:'號碼不變（S127）：拿著補印的轉案單到 2F 等候區，2F 看板會叫 S127'}}}}],
+ p05:[
+  {id:'miss',t:'人在外面，錯過叫號',d:'手機顯示「已過號，號碼保留中」；回來按「我回來了」，不用重新取號。',
+   af:{miss:1,n:{call:'在門口講電話，沒注意到手機整頁轉黃；叫到 E127，但沒有人到 9 號櫃臺'}}}]
+};
+function withSkill(P,sk){if(!sk)return P;const b=P.af,o=typeof sk.af==='function'?sk.af(b):(sk.af||{});
+ return {...P,skill:sk,flags:{...P.flags,...(sk.flags||{})},steps:sk.steps?sk.steps(P.steps.map(s=>({...s}))):P.steps,af:{...b,...o,n:{...(b.n||{}),...(o.n||{})}}}}
+
 /* ───────── 面板 ───────── */
-const psel=document.getElementById('psel');
-psel.innerHTML='<option value="">自由操作（不指定角色）</option>'+PERSONAS.map((p,i)=>`<option value="${i}">${String(i+1).padStart(2,'0')}　${p.name}｜${p.goal}${p.af&&SV[p.af.svc]&&SV[p.af.svc].floor!=='1F'?'（不同樓層）':''}</option>`).join('');
+const $=id=>document.getElementById(id);
+const UI={last:0};
+const psel={value:''}; /* 目前角色在 PERSONAS 裡的索引；空字串＝自由操作 */
 function baseState(){const P=S.persona,a=P&&P.af;S.leg=0;S.no=(a&&a.no)||null;if(a){S.svc=a.svc;S.item=a.item}S.phase='wait';S.id=''}
-function setPersona(i){
+const stepKey=s=>s.d+'|'+(s.s||s.p)+'|'+s.a;
+/* 第 n 步的畫面狀態（不啟動計時器），只給 scout 預先找按鈕用 */
+function stateOf(n){const st=S.steps[n];S.step=n;baseState();
+  if(S.steps.slice(0,n+1).some(x=>x.leg))applyLeg();
+  if(st.d==='kiosk'){if(st.svc)S.svc=st.svc;if(st.item!=null)S.item=st.item;S.dev='kiosk';S.screen=st.s;if(st.s==='checked'){S.svc='cash';S.item=1;S.no='A128'}}
+  else{S.dev=st.d;S.phase=st.p}}
+/* 逐步畫一次，記下每一步「要按哪顆按鈕才會到下一步」，流程清單才能標出按鈕跳轉 */
+function scout(){S.steps.forEach((st,i)=>{stateOf(i);paint();const el=hotEl();st.hot=el?hotLabel(el):null})}
+function setPersona(i,skill){
   clearTimeout(timer);clearInterval(tick);
-  S.persona=i===''||i==null?null:PERSONAS[+i];psel.value=i==null?'':i;
+  const B=i===''||i==null?null:PERSONAS[+i];psel.value=B?PERSONAS.indexOf(B):'';
+  const list=(B&&SKILLS[B.id])||[],sk=skill===undefined?list.find(k=>k.on):list.find(k=>k.id===skill);
+  S.skill=sk?sk.id:null;S.persona=B?withSkill(B,sk):null;
   const f=(S.persona&&S.persona.flags)||{};
   S.lang=f.lang||'zh';S.large=!!f.large;S.step=0;
   S.flags.appt=f.appt!==false;S.flags.paper=f.paper!==false;S.flags.online=f.online!==false;
-  S.steps=S.persona?journey(S.persona):[];baseState();
+  S.steps=S.persona?journey(S.persona):[];
+  if(sk){const base=new Set(journey(B).map(stepKey));S.steps.forEach(s=>{if(!base.has(stepKey(s)))s.x=1})} /* x：這個狀況多出來或改掉的步驟 */
+  if(S.persona)scout();
+  S.step=0;UI.last=0;baseState();
   S.dev='kiosk';S.screen=(S.persona&&S.steps[0].s)||'home';
   if(S.persona&&S.steps[0].d!=='kiosk'){S.dev=S.steps[0].d;S.phase=S.steps[0].p}
+  if(!S.persona)$('adv').open=true;
   render();
 }
+function setSkill(id){const on=S.skill===id;setPersona(psel.value,on?null:id);
+  if(!on){const k=S.steps.findIndex(s=>s.x);if(k>0)jumpStep(k)}} /* 直接跳到狀況發生的那一步 */
 function jumpStep(n){if(!S.persona||n<0||n>=S.steps.length)return;clearTimeout(timer);clearInterval(tick);
   const st=S.steps[n];S.step=n;baseState();
   if(S.steps.slice(0,n+1).some(x=>x.leg))applyLeg();
   if(st.d==='kiosk'){if(st.svc)S.svc=st.svc;if(st.item!=null)S.item=st.item;
-    if(st.s==='idinput')S.id=S.persona.flags.typo?(n>2?'A12345678':''):'';
+    if(st.s==='idinput')S.id=S.persona.flags.typo&&S.steps.slice(0,n).some(x=>x.s==='iderror')?'A12345678':'';
     go(st.s,{jump:true,force:true})}
   else{S.dev=st.d;S.phase=st.p;render()}}
+/* 往下一步；如果是「按了按鈕而換到另一個裝置」，在畫面上方跳出提示 */
+let jt=null;
+function flash(m){const j=$('jump');j.textContent=m;j.classList.add('on');clearTimeout(jt);jt=setTimeout(()=>j.classList.remove('on'),2800)}
+function hop(){if(!S.persona)return;const c=S.steps[S.step],n=S.steps[S.step+1];if(!n)return;const lbl=S.hot||c.hot;jumpStep(S.step+1);
+  if(lbl&&c.d!==n.d)flash(`👆 ${DEVN[c.d]}按了「${lbl}」　→　畫面跳到${DEVN[n.d]}`)}
 function renderPanel(){
-  const P=S.persona,box=document.getElementById('pinfo');
-  if(!P){box.innerHTML='<div class="box">選一位角色，畫面會帶入他的語言、字級與情境，並列出他從取號到結案、跨五個裝置的每一步。也可以不選角色，用上方「裝置」與下方「流程階段」自由切換。</div>';}
+  const P=S.persona,box=$('pinfo');
+  $('roles').innerHTML=ROLES.map(i=>{const p=PERSONAS[i],c=CORE[p.id];const on=!!P&&P.id===p.id;return `<button type="button" class="${on?'on':''}" data-role="${i}" aria-pressed="${on}"><b>${c.tag}</b><span>${p.name}｜${c.line}</span></button>`}).join('')+`<button type="button" class="free ${P?'':'on'}" data-role="" aria-pressed="${!P}">自由操作（不指定角色）</button>`;
+  if(!P){box.innerHTML='<div class="box">選一位角色，畫面會帶入他的語言、字級與情境，並列出他從取號到結案、跨五個裝置的每一步。現在是自由操作：用下方「裝置」與「流程階段」自由切換畫面。</div>';}
   else{
-    const tagName={pass:'達標',warn:'留意'};
+    const sk=SKILLS[P.id]||[];
+    /* 清單有三種列：fh 流程段落標題、vi 段落之間的說明（不可點）、一般步驟。可點的列用按鈕包住，鍵盤才能操作 */
+    const steps=S.steps.map((s,i)=>{const p=S.steps[i-1],dc=p&&p.d!==s.d,fc=!p||flowOf(p)!==flowOf(s);
+      const via=!p?'':p.hot&&(dc||fc)?`<li class="vi tap">👆 ${DEVN[p.d]}按「${p.hot}」${dc?`，跳到${DEVN[s.d]}`:''}</li>`:s.by?`<li class="vi tap">⚡ ${s.by}</li>`:dc?`<li class="vi">↪ 換到${DEVN[s.d]}</li>`:'';
+      return via+(fc?`<li class="fh"><button type="button" data-step="${i}">${FLOWN[flowOf(s)]}</button></li>`:'')+`<li class="${i===S.step?'cur':i<S.step?'past':''}${s.x?' x':''}"><button type="button" data-step="${i}"${i===S.step?' aria-current="step"':''}><small>${DEVN[s.d]}</small>${s.a}</button></li>`}).join('');
     box.innerHTML=`<div class="box"><b>${P.name}</b>　${P.who}<br><b>目標</b>　${P.goal}<br><b>難處</b>　${P.block}</div>
-    <h2>他要走的路</h2><div class="pn"><button class="pb" data-nav="-1">← 上一步</button><button class="pb go" data-nav="1">下一步 →</button></div><ol>${S.steps.map((s,i)=>`<li class="${i===S.step?'cur':i<S.step?'past':''}"><button type="button" data-step="${i}"${i===S.step?' aria-current="step"':''}><small>${DEVN[s.d]}</small>${s.a}</button></li>`).join('')}</ol>
-    <h2>視覺檢核</h2><div class="box">${P.checks.concat((P.af&&P.af.x)||[]).map(c=>`<div class="chk"><span class="tag ${c.r}">${tagName[c.r]}</span><div><b>${c.t}</b>${c.b?`<br><span class="text-panel-text-subtle">原稿</span>　${c.b}`:''}<br><span class="text-panel-text-subtle">現在</span>　${c.a}</div></div>`).join('')}</div>`;
+    ${sk.length?`<h2>突發狀況<span class="hint">點一個，看系統怎麼接住</span></h2>${sk.map(k=>`<button type="button" class="sk ${S.skill===k.id?'on':''}" data-skill="${k.id}" aria-pressed="${S.skill===k.id}"><b>${k.t}</b><span class="ds">${k.d}</span></button>`).join('')}`:''}
+    <h2>他要走的路<span class="hint">${S.steps.length} 步</span></h2><div class="pn"><button type="button" class="pb" data-nav="-1">← 上一步</button><button type="button" class="pb" data-restart>重新開始</button><button type="button" class="pb go" data-nav="1">下一步 →</button></div><ol>${steps}</ol>
+    <div class="legend">👆 按了按鈕才進到下一段　⚡ 別的裝置按鈕觸發　↪ 換場景，不用按${S.skill?'<br>橘色邊線＝這個突發狀況多出來或改掉的步驟':''}</div>`;
+    /* 目前步驟捲進可視範圍。只在寬螢幕面板自己捲動時才做；窄螢幕是整頁捲動，捲了會把畫面帶離裝置模擬 */
+    if(S.step!==UI.last){UI.last=S.step;const c=box.querySelector('li.cur'),sc=$('pscroll');if(c&&S.step&&getComputedStyle(sc).overflowY==='auto')c.scrollIntoView({block:'nearest'})}
   }
   document.querySelectorAll('[data-flag]').forEach(b=>{const k=b.dataset.flag;b.classList.toggle('on',S.flags[k]);
     b.textContent={appt:S.flags.appt?'有預約':'查無預約',paper:S.flags.paper?'有紙':'缺紙',online:S.flags.online?'連線中':'斷線',auto:S.flags.auto?'自動返回：開':'自動返回：關'}[k]});
-  document.getElementById('devs').innerHTML=DEVS.map(([k,n])=>`<button class="pb ${S.dev===k?'on':''}" data-dev="${k}">${n}</button>`).join('');
-  document.getElementById('phases').innerHTML=PRE.concat(PHASES).map(([k,n])=>`<button class="pb ${S.dev!=='kiosk'&&S.phase===k?'on':''} text-sm" data-phase="${k}">${n}</button>`).join('');
-  document.getElementById('screens').innerHTML=SCREENS.map(([k,n])=>`<button class="pb ${S.dev==='kiosk'&&S.screen===k?'on':''} text-sm" data-screen="${k}">${n}</button>`).join('');
+  $('devs').innerHTML=DEVS.map(([k,n])=>`<button class="pb ${S.dev===k?'on':''}" data-dev="${k}">${n}</button>`).join('');
+  $('phases').innerHTML=PRE.concat(PHASES).map(([k,n])=>`<button class="pb ${S.dev!=='kiosk'&&S.phase===k?'on':''} text-sm" data-phase="${k}">${n}</button>`).join('');
+  $('screens').innerHTML=SCREENS.map(([k,n])=>`<button class="pb ${S.dev==='kiosk'&&S.screen===k?'on':''} text-sm" data-screen="${k}">${n}</button>`).join('');
 }
-document.getElementById('panel').addEventListener('click',e=>{
+/* 畫面下方的流程列：目前在哪一段流程、這一步是誰在做什麼、要按哪顆按鈕才會往下走 */
+function renderCap(){const cap=$('cap'),P=S.persona;cap.classList.toggle('hidden',!P);if(!P)return;
+  const runs=[];S.steps.forEach((s,i)=>{const f=flowOf(s),r=runs[runs.length-1];if(r&&r.f===f){r.to=i;r.x=r.x||s.x}else runs.push({f,from:i,to:i,x:s.x})});
+  $('rail').innerHTML=runs.map(r=>{const on=S.step>=r.from&&S.step<=r.to;return `<button type="button" class="${on?'cur':S.step>r.to?'past':''}${r.x?' x':''}" data-step="${r.from}"${on?' aria-current="step"':''}>${FLOWN[r.f]}</button>`}).join('<span aria-hidden="true">›</span>');
+  const c=S.steps[S.step],n=S.steps[S.step+1];
+  const how=!n?'流程結束':S.hot?`👆 點畫面上藍框的「<b>${S.hot}</b>」${n.d!==c.d?`，跳到${DEVN[n.d]}`:''}`:n.d!==c.d?`下一步換到${DEVN[n.d]}`:'';
+  $('capline').innerHTML=`<span class="n">${S.step+1}／${S.steps.length}</span><span class="dv">${DEVN[c.d]}</span><span class="tx">${c.a}</span><span class="how">${how}</span>
+   <span class="cnav"><button type="button" data-nav="-1" ${S.step?'':'disabled'}>← 上一步</button>${n?'<button type="button" class="go" data-nav="1">繼續 →</button>':'<button type="button" class="go" data-restart>重新開始</button>'}</span>`}
+$('cap').addEventListener('click',e=>{const st=e.target.closest('[data-step]');if(st)return jumpStep(+st.dataset.step);
+  if(e.target.closest('[data-restart]'))return setPersona(psel.value,S.skill);
+  const nv=e.target.closest('[data-nav]');if(nv)nv.dataset.nav==='1'?hop():jumpStep(S.step-1)});
+$('panel').addEventListener('click',e=>{
+  const rl=e.target.closest('[data-role]');if(rl)return setPersona(rl.dataset.role===''?null:+rl.dataset.role);
+  const sk=e.target.closest('[data-skill]');if(sk)return setSkill(sk.dataset.skill);
+  if(e.target.closest('[data-restart]'))return setPersona(psel.value,S.skill);
   const st=e.target.closest('[data-step]');if(st)return jumpStep(+st.dataset.step);
-  const nv=e.target.closest('[data-nav]');if(nv)return jumpStep(S.step+ +nv.dataset.nav);
+  const nv=e.target.closest('[data-nav]');if(nv)return nv.dataset.nav==='1'?hop():jumpStep(S.step-1);
   const dv=e.target.closest('[data-dev]');if(dv)return setDev(dv.dataset.dev);
   const ph=e.target.closest('[data-phase]');if(ph){if(S.dev==='kiosk')S.dev='board';return setPhase(ph.dataset.phase)}
   const sc=e.target.closest('[data-screen]');if(sc){if(sc.dataset.screen==='idinput')S.id='';return go(sc.dataset.screen,{jump:true,force:true})}
   const fl=e.target.closest('[data-flag]');if(fl){const k=fl.dataset.flag;S.flags[k]=!S.flags[k];if(k==='online')return go(S.flags.online?'home':'offline',{jump:true});render()}
 });
-psel.onchange=()=>setPersona(psel.value);
 const cur=()=>psel.value===''?-1:+psel.value;
-document.getElementById('pprev').onclick=()=>setPersona((cur()-1+PERSONAS.length)%PERSONAS.length);
-document.getElementById('pnext').onclick=()=>setPersona((cur()+1)%PERSONAS.length);
-document.getElementById('prestart').onclick=()=>setPersona(psel.value);
-document.getElementById('simscan').onclick=()=>go('scanning');
-const panel=document.getElementById('panel'),tg=document.getElementById('toggle');
+const roleStep=d=>{const k=ROLES.indexOf(cur()),m=ROLES.length;setPersona(ROLES[k<0?(d>0?0:m-1):(k+d+m)%m])}; /* ↑／↓ 只在四位核心角色之間切換 */
+$('simscan').onclick=()=>go('scanning');
+const panel=$('panel'),tg=$('toggle');
 /* 只在寬螢幕隱藏（lg:hidden）：縮回窄螢幕時面板仍會出現在畫面下方，不會因為看不到切換鈕而找不回來 */
 tg.onclick=()=>{const hide=panel.classList.toggle('lg:hidden');tg.textContent=hide?'顯示面板':'隱藏面板';tg.setAttribute('aria-expanded',String(!hide));fit()};
-/* 方向鍵切換步驟與角色。原型的單鍵「P」切換面板已移除：單一字元快捷鍵會與輔助技術的按鍵衝突（WCAG 2.1.4），改用畫面右上的按鈕 */
-addEventListener('keydown',e=>{if(e.altKey||e.ctrlKey||e.metaKey||['SELECT','INPUT','TEXTAREA'].includes(e.target.tagName))return;if(e.key==='ArrowRight'){e.preventDefault();jumpStep(S.step+1)}if(e.key==='ArrowLeft'){e.preventDefault();jumpStep(S.step-1)}if(e.key==='ArrowDown'){e.preventDefault();document.getElementById('pnext').click()}if(e.key==='ArrowUp'){e.preventDefault();document.getElementById('pprev').click()}});
-function fit(){const w=document.getElementById('stageWrap'),k=Math.min(w.clientWidth/1920,w.clientHeight/1080);stage.style.transform=`scale(${k})`;const b=document.getElementById('stageBox');b.style.width=1920*k+'px';b.style.height=1080*k+'px'}
+/* 方向鍵：→ 等同按下一步的亮框按鈕、← 上一步、↑／↓ 換角色。原型的單鍵「P」切換面板已移除：單一字元快捷鍵會與輔助技術的按鍵衝突（WCAG 2.1.4），改用畫面右上的按鈕 */
+addEventListener('keydown',e=>{if(e.altKey||e.ctrlKey||e.metaKey||['SELECT','INPUT','TEXTAREA'].includes(e.target.tagName))return;if(e.key==='ArrowRight'){e.preventDefault();hop()}if(e.key==='ArrowLeft'){e.preventDefault();jumpStep(S.step-1)}if(e.key==='ArrowDown'){e.preventDefault();roleStep(1)}if(e.key==='ArrowUp'){e.preventDefault();roleStep(-1)}});
+function fit(){const w=$('stageArea'),k=Math.min(w.clientWidth/1920,w.clientHeight/1080);stage.style.transform=`scale(${k})`;const b=$('stageBox');b.style.width=1920*k+'px';b.style.height=1080*k+'px'}
 addEventListener('resize',fit);
 
 /* ───────── 自動檢核：實際量測每個畫面 ───────── */
@@ -887,15 +1019,7 @@ function runAudit(){
 }
 function exportAll(){return PERSONAS.map(p=>({id:p.id,steps:journey(p).map(s=>[s.d,s.a]),x:(p.af&&p.af.x)||[]}))}
 window.runAudit=runAudit;window.exportAll=exportAll;
-document.getElementById('auditBtn').onclick=()=>{
-  const r=runAudit(),o=document.getElementById('auditOut');o.classList.remove('hidden');
-  const by={};r.forEach(x=>{const k=DEVN[x.dev]+'・'+x.mode;(by[k]=by[k]||[]).push(x)});
-  o.innerHTML='<table><tr><th>裝置・模式</th><th>字級</th><th>對比</th><th>破版</th></tr>'+Object.entries(by).map(([m,a])=>{
-    const sz=[...new Set(a.flatMap(x=>x.sizes))].sort((p,q)=>p-q);
-    return `<tr><td>${m}</td><td>${sz.join('/')}</td><td>${Math.min(...a.map(x=>x.minC))}:1</td><td>${a.reduce((t,x)=>t+x.over+x.cjk,0)}</td></tr>`}).join('')+'</table>';
-};
-
-fit();render();setInterval(()=>{if(!['idinput','done','checked','scanning','printing'].includes(S.screen)){const c=stage.querySelector('.clock');if(c){const d=new Date(),p=n=>String(n).padStart(2,'0');c.lastElementChild.textContent=p(d.getHours())+':'+p(d.getMinutes())}}},20000);
+fit();setPersona(ROLES[0]);setInterval(()=>{if(!['idinput','done','checked','scanning','printing'].includes(S.screen)){const c=stage.querySelector('.clock');if(c){const d=new Date(),p=n=>String(n).padStart(2,'0');c.lastElementChild.textContent=p(d.getHours())+':'+p(d.getMinutes())}}},20000);
 
 // 回到頂部：只有窄螢幕把面板疊在畫面下方、整頁可捲動時才會出現
 const goTop = document.getElementById('go-top');
