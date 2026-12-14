@@ -5,45 +5,51 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://*.googletagmanager.com; style-src 'self' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: https://*.google-analytics.com https://*.googletagmanager.com; media-src 'self'; connect-src 'self' https://*.google-analytics.com https://*.analytics.google.com https://*.googletagmanager.com; object-src 'none'; frame-src 'none'; base-uri 'self'; form-action 'self'; upgrade-insecure-requests" />
   <title>服務流程原型｜就業中心叫號及服務輔助系統</title>
-  <meta name="description" content="就業中心叫號及服務輔助系統的服務流程原型：以 22 位民眾角色，模擬取號機、電子看板、手機進度、櫃臺端與民眾端螢幕的完整服務流程。" />
+  <meta name="description" content="就業中心叫號及服務輔助系統的服務流程原型：以四位核心角色與各自的突發狀況，模擬取號機、電子看板、手機進度、櫃臺端與民眾端螢幕的完整服務流程。" />
   <meta name="author" content="" />
   <meta property="og:site_name" content="就業中心叫號及服務輔助系統" />
   <meta property="og:title" content="服務流程原型｜就業中心叫號及服務輔助系統" />
   <meta property="og:image" content="" />
   <meta property="og:image:alt" content="" />
-  <meta property="og:description" content="以 22 位民眾角色，模擬從取號到結案、跨五個裝置的服務流程。" />
+  <meta property="og:description" content="以四位核心角色與突發狀況，模擬從取號到結案、跨五個裝置的服務流程。" />
 
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;700&display=swap" rel="stylesheet" />
   <link rel="icon" type="image/png" sizes="48x48" href="./favicon.ico" />
-  <link rel="stylesheet" href="./css/style.css?v=20261212-01" />
+  <link rel="stylesheet" href="./css/style.css?v=20261214-01" />
 
   <!-- <script async src="https://www.googletagmanager.com/gtag/js?id="></script>
-  <script src="./js/ga.js?v=20261212-01"></script> -->
+  <script src="./js/ga.js?v=20261214-01"></script> -->
 </head>
 <body class="bg-backdrop">
   <a href="#main" class="sr-only z-60 rounded-lg bg-brand-orange px-6 py-3 font-bold text-white focus:not-sr-only focus:fixed focus:left-4 focus:top-4">跳至主要內容</a>
 
   <!-- 寬螢幕：裝置畫面與面板左右並排、滿版不捲動；窄螢幕：面板疊在畫面下方，整頁捲動 -->
   <main id="main" class="flex flex-col lg:h-dvh lg:flex-row">
-    <section id="stageWrap" class="relative flex aspect-video w-full min-w-0 items-center justify-center lg:aspect-auto lg:w-auto lg:flex-1" aria-label="裝置畫面模擬">
+    <section id="stageWrap" class="relative flex w-full min-w-0 flex-col lg:w-auto lg:flex-1" aria-label="裝置畫面模擬">
       <!-- 窄螢幕的畫面撐滿寬度，按鈕會蓋住畫面右上的工具列；且面板本來就疊在下方，故只在寬螢幕提供 -->
       <button id="toggle" type="button" class="absolute right-2.5 top-2.5 z-10 hidden min-h-11 rounded-full bg-black/70 px-4 text-sm text-white lg:block" aria-controls="panel" aria-expanded="true">隱藏面板</button>
-      <div id="stageBox" class="relative"><div id="stage"></div></div>
+      <!-- 窄螢幕：畫面區維持 16:9，流程列接在下方；寬螢幕：流程列固定在底部，畫面區吃掉其餘高度 -->
+      <div id="stageArea" class="relative flex aspect-video items-center justify-center lg:aspect-auto lg:min-h-0 lg:flex-1">
+        <div id="stageBox" class="relative"><div id="stage"></div></div>
+        <div id="jump" role="status" aria-live="polite"></div>
+      </div>
+      <div id="cap" class="hidden flex-none" role="group" aria-label="角色流程"><div id="rail"></div><div id="capline"></div></div>
     </section>
 
     <aside id="panel" class="border-t border-black lg:w-100 lg:flex-none lg:border-t-0 lg:border-l">
       <header class="border-b border-panel-rule px-4.5 py-3.5">
         <h1>角色情境｜服務流程原型</h1>
       </header>
-      <div class="px-4.5 pb-6 lg:flex-1 lg:overflow-auto">
+      <div id="pscroll" class="px-4.5 pb-6 lg:flex-1 lg:overflow-auto">
+        <h2>角色<span class="hint">↑／↓ 換人，←／→ 換步驟</span></h2>
+        <div id="roles"></div>
+        <div id="pinfo"></div>
+        <div id="ticketWrap" class="hidden"><h2>號碼單預覽（80 mm 熱感紙）</h2><div id="ticket"></div></div>
+        <details id="adv"><summary>自由操作</summary>
         <h2>裝置</h2>
         <div id="devs" class="grid grid-cols-3 gap-1.5"></div>
-        <h2><label for="psel">角色（↑／↓ 換人，←／→ 換步驟）</label></h2>
-        <select id="psel"></select>
-        <div class="pn"><button type="button" class="pb" id="pprev">上一位</button><button type="button" class="pb" id="prestart">重新開始</button><button type="button" class="pb" id="pnext">下一位</button></div>
-        <div id="pinfo"></div>
         <h2>模擬狀態</h2>
         <div class="pn">
           <button type="button" class="pb" data-flag="appt">有預約</button>
@@ -58,22 +64,7 @@
         <div id="phases" class="grid grid-cols-3 gap-1.5"></div>
         <h2>取號機畫面</h2>
         <div id="screens" class="grid grid-cols-2 gap-1.5"></div>
-        <div id="ticketWrap" class="hidden"><h2>號碼單預覽（80 mm 熱感紙）</h2><div id="ticket"></div></div>
-        <h2>字級規範</h2>
-        <div class="box">
-          <table>
-            <tr><th>裝置</th><th>內文</th><th>標題</th><th>大標</th><th>號碼</th></tr>
-            <tr><td>取號機</td><td>28</td><td>44</td><td>88</td><td>280</td></tr>
-            <tr><td>電子看板</td><td>32</td><td>56</td><td>96</td><td>220</td></tr>
-            <tr><td>民眾端螢幕</td><td>24</td><td>44</td><td>88</td><td>200</td></tr>
-            <tr><td>手機</td><td>16</td><td>24</td><td>40</td><td>112</td></tr>
-            <tr><td>櫃臺端</td><td>16</td><td>24</td><td>40</td><td>120</td></tr>
-          </table>
-          <p class="mt-2 text-panel-text-muted">每個裝置都只有 4 種字級、Regular 與 Bold 兩種粗細。取號機大字高對比：內文 34、標題 46，色塊改黑框白底。</p>
-        </div>
-        <h2>自動檢核</h2>
-        <button type="button" class="pb w-full" id="auditBtn">檢核全部畫面</button>
-        <div class="box hidden" id="auditOut" aria-live="polite"></div>
+        </details>
       </div>
     </aside>
   </main>
@@ -84,6 +75,6 @@
     </span>
   </button>
 
-  <script src="./js/main.js?v=20261212-01" defer></script>
+  <script src="./js/main.js?v=20261214-01" defer></script>
 </body>
 </html>
