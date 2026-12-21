@@ -5,22 +5,22 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://*.googletagmanager.com; style-src 'self' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: https://*.google-analytics.com https://*.googletagmanager.com; media-src 'self'; connect-src 'self' https://*.google-analytics.com https://*.analytics.google.com https://*.googletagmanager.com; object-src 'none'; frame-src 'none'; base-uri 'self'; form-action 'self'; upgrade-insecure-requests" />
   <title>服務流程原型｜就業中心叫號及服務輔助系統</title>
-  <meta name="description" content="就業中心叫號及服務輔助系統的服務流程原型：以四位核心角色與各自的突發狀況，模擬取號機、電子看板、手機進度、櫃臺端與民眾端螢幕的完整服務流程。" />
+  <meta name="description" content="就業中心叫號及服務輔助系統的服務流程原型：以六位角色與各自的突發狀況，模擬取號機、電子看板、手機進度、櫃臺端、民眾端螢幕、接待臺與主管端的完整服務流程。" />
   <meta name="author" content="" />
   <meta property="og:site_name" content="就業中心叫號及服務輔助系統" />
   <meta property="og:title" content="服務流程原型｜就業中心叫號及服務輔助系統" />
   <meta property="og:image" content="" />
   <meta property="og:image:alt" content="" />
-  <meta property="og:description" content="以四位核心角色與突發狀況，模擬從取號到結案、跨五個裝置的服務流程。" />
+  <meta property="og:description" content="以六位角色與突發狀況，模擬從取號到結案、跨七個裝置的服務流程。" />
 
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;700&display=swap" rel="stylesheet" />
   <link rel="icon" type="image/png" sizes="48x48" href="./favicon.ico" />
-  <link rel="stylesheet" href="./css/style.css?v=20261214-01" />
+  <link rel="stylesheet" href="./css/style.css?v=20261221-01" />
 
   <!-- <script async src="https://www.googletagmanager.com/gtag/js?id="></script>
-  <script src="./js/ga.js?v=20261214-01"></script> -->
+  <script src="./js/ga.js?v=20261221-01"></script> -->
 </head>
 <body class="bg-backdrop">
   <a href="#main" class="sr-only z-60 rounded-lg bg-brand-orange px-6 py-3 font-bold text-white focus:not-sr-only focus:fixed focus:left-4 focus:top-4">跳至主要內容</a>
@@ -43,6 +43,8 @@
         <h1>角色情境｜服務流程原型</h1>
       </header>
       <div id="pscroll" class="px-4.5 pb-6 lg:flex-1 lg:overflow-auto">
+        <h2>中心<span class="hint">取號機選單與名稱依中心設定</span></h2>
+        <div id="ctrs" class="grid grid-cols-3 gap-1.5" role="group" aria-label="中心"></div>
         <h2>角色<span class="hint">↑／↓ 換人，←／→ 換步驟</span></h2>
         <div id="roles"></div>
         <div id="pinfo"></div>
@@ -75,6 +77,6 @@
     </span>
   </button>
 
-  <script src="./js/main.js?v=20261214-01" defer></script>
+  <script src="./js/main.js?v=20261221-01" defer></script>
 </body>
 </html>

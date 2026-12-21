@@ -28,8 +28,10 @@
    * ok 青綠：完成勾選、正常連線燈號、辨識框；ink 字 9.2:1、黑字 9.7:1。
    * success 深綠：服務中標籤與完成步驟；白字 5.9:1、當文字放白底 5.9:1、sunken 底 5.4:1。
    * autofill 系統帶入欄位底：ink 字 16.8:1、muted 字 8.1:1。
-   * appt 預約列底：ink 字 17.4:1。mine 本人列底：ink 字 17.8:1。
-   * idcard 證件示意卡底：ink 字 16.3:1。
+   * appt 預約提示與排班格底：ink 字 17.4:1、muted 字 8.4:1。mine 本人列底：ink 字 17.8:1。
+   * appt-row 清單裡的預約列底（比 appt 淡，整張表才不會一片綠）：ink 字 18.6:1、muted 字 9:1。
+   * idcard／idcard-health／idcard-license 文件拍攝畫面裡的身分證、健保卡、駕照示意卡底：ink 字 17:1 以上、muted 字 8.3:1 以上。
+   * idcard-photo 示意卡上的照片位置、doc-line 示意文件上代表內文的橫條：非文字。
    * agency 機關識別文字（不隨大字模式變黑）：同 muted，白底 9.5:1。
    * backdrop 裝置外的深灰底、board-surface 看板內的深色塊：白字 14.1:1、17:1。
    * counter-paused 櫃臺格「暫停」底：ink 字 14.7:1。
@@ -49,7 +51,12 @@
   --color-autofill: #dff0ee;
   --color-appt: #e3f4f2;
   --color-mine: #fff3cc;
-  --color-idcard: #e9e9ec;
+  --color-appt-row: #f1faf9;
+  --color-idcard: #eef3f2;
+  --color-idcard-health: #e8f0f8;
+  --color-idcard-license: #f3eef6;
+  --color-idcard-photo: #cfd8d6;
+  --color-doc-line: #e3e3e6;
   --color-agency: #45454b;
   --color-backdrop: #2b2b30;
   --color-board-surface: #1c1c20;
@@ -58,6 +65,33 @@
   --color-counter-offline-stripe: #ecebe7;
   --color-counter-offline-swatch: #f2f1ee;
   --color-counter-offline-swatch-stripe: #d6d5d0;
+
+  /*
+   * 後台畫面（櫃臺端的民眾資料與文件拍攝、接待臺、主管端）追加的色票。
+   * 狀態一律另有文字或符號（「請確認」「需改派」「逾時」等），不單靠底色（WCAG 1.4.1）。
+   * notice 淺黃：待確認欄位、超過 15 分鐘的統計格、排班「現場」格。ink 字 18.2:1、muted 字 8.8:1、success 字 5.4:1。
+   * alert-surface 淺橘：需要處理的提示條（排班衝突、需改派、已送出求助）。ink 字 16:1、muted 字 7.7:1。
+   * alert-tint／alert-tint-line 更淡的橘底與外框：接待臺的查詢結果列。ink 字 18.5:1；外框非文字。
+   * alert-soft 主管前往中的櫃臺格底：ink 字 11.1:1。
+   * neutral-fill 中性淺灰底：統計小格、不可修改的欄位、無法選取的列。ink 字 18:1、muted 字 8.6:1。
+   *   原型在這類底色上用 #777／#999 的灰字（4.5:1 以下），一律改用 muted。
+   * neutral-track 長條圖軌道與分頁底線、neutral-line 未選取的外框與未完成的節點、scroll-thumb 捲軸：非文字。
+   *   scroll-thumb 在 neutral-track 上 3.6:1。
+   * leave 排班「請假」格底：白字 6.7:1。
+   * chart-walkin／chart-appt 人力配置長條的現場、預約：非文字，旁邊有文字圖例與人數。
+   */
+  --color-notice: #fff6d1;
+  --color-alert-surface: #ffe1d1;
+  --color-alert-tint: #fff6f0;
+  --color-alert-tint-line: #f3c4a8;
+  --color-alert-soft: #f6b38f;
+  --color-neutral-fill: #f4f4f2;
+  --color-neutral-track: #e6e6ea;
+  --color-neutral-line: #cfcfcb;
+  --color-scroll-thumb: #77777f;
+  --color-leave: #5c5c58;
+  --color-chart-walkin: #f6d56b;
+  --color-chart-appt: #7fcfc4;
 
   /*
    * 角色與檢核面板（深色側欄）。對比皆以面板底 panel #17171b 計算：
@@ -92,6 +126,10 @@
   --color-demo: #1f4fd8;
   --color-demo-ring: #2f6bff;
   --color-demo-text: #8fb6ff;
+
+  /* 裝置畫面裡反覆出現、但不在內建 scale 上的兩個圓角：小型欄位與統計格 10px、清單列與卡片 14px */
+  --radius-field: 10px;
+  --radius-panel: 14px;
 }
 
 @layer base {
@@ -131,11 +169,16 @@
    * #stage 模擬一面 1920×1080 的實體螢幕，由 js/main.js 的 fit() 以 transform: scale() 整張縮放進視窗。
    * 因此畫面內的字級與間距刻意用 px：它們代表實體裝置上的設計尺寸。若改用 rem，使用者調整瀏覽器
    * 預設字級時只有文字放大、畫布不會，固定尺寸的版面就會溢出。弱視需求由畫面內的「大字高對比」模式處理。
-   * 同理在 #stage 內把 --spacing 鎖成 4px，js 樣板裡的 gap-3 等 utility 才會維持裝置上的像素值。
+   * 同理在 #stage 內把 --spacing 鎖成 4px、內建圓角鎖成 px，js 樣板裡的 gap-3、rounded-lg 等 utility 才會維持裝置上的像素值。
    * 每個裝置只有 num／display／title／body 四種字級、Regular 與 Bold 兩種粗細，由下方變數依裝置切換。
    */
   #stage {
     --spacing: 4px;
+    --radius-sm: 4px;
+    --radius-md: 6px;
+    --radius-lg: 8px;
+    --radius-xl: 12px;
+    --radius-2xl: 16px;
     --num: 280px;
     --display: 88px;
     --title: 44px;
@@ -197,7 +240,10 @@
     --body: 24px;
     background: var(--color-sunken);
   }
-  #stage.d-counter {
+  /* 櫃臺端、接待臺、主管端都是坐在桌前用的後台畫面，共用同一組字級 */
+  #stage.d-counter,
+  #stage.d-admin,
+  #stage.d-desk {
     --num: 120px;
     --display: 40px;
     --title: 24px;
@@ -291,9 +337,13 @@
   /* 叫號區：每個號碼一張卡片，結構相同（號碼靠左；業務與櫃臺疊在右側）。最上面那張是最新叫號，放大並用黃底 */
   .bd .now,
   .bd .rowc { background: var(--color-sunken); color: var(--color-ink); border-radius: 32px; padding: 0 36px; border: 6px solid transparent; display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 24px; overflow: hidden; white-space: nowrap; position: relative; z-index: 1; }
-  .bd .now { flex: 1; min-height: 0; background: var(--color-spot); border-color: var(--color-white); }
+  /* 最新叫號：號碼依內容寬，剩下的寬度都給業務與櫃臺；英文業務名稱較長（Unemployment Benefits）時在右欄內換行，不把卡片撐破 */
+  .bd .now { flex: 1; min-height: 0; background: var(--color-spot); border-color: var(--color-white); grid-template-columns: auto minmax(0, 1fr); }
+  .bd .now .to { white-space: normal; text-align: right; }
+  #stage .bd .now .to .strong { line-height: 1.2; }
   .bd .rowc { flex: none; height: 150px; }
-  .bd .now .num { line-height: 0.95; }
+  /* 220px 的號碼把行高壓到 0.95，字框上下的留白會超出行框、算進卡片的可捲動高度；數字與大寫字母本身都在行框內，裁掉留白即可 */
+  .bd .now .num { line-height: 0.95; overflow: clip; }
   .bd .rowc .display { line-height: 1; }
   .bd .to { display: flex; flex-direction: column; align-items: flex-end; gap: 4px; }
   #stage .bd .rowc .to { gap: 2px; }
@@ -306,6 +356,7 @@
   .chip.y { background: var(--color-spot); color: var(--color-ink); }
   .chip.s { background: var(--color-sunken); color: var(--color-ink); }
   .chip.o { background: var(--color-alert); color: var(--color-ink); }
+  .chip.g { background: var(--color-ok); color: var(--color-ink); }
 
   /* 民眾端螢幕 */
   .cz { flex: 1; display: flex; min-height: 0; margin: 14px; border-radius: 24px; overflow: hidden; background: var(--color-white); }
@@ -353,13 +404,38 @@
   .ct th { text-align: left; font-weight: var(--font-weight-normal); background: var(--color-sunken); padding: 8px 14px; }
   .ct td { padding: 16px 14px; border-bottom: 1px solid var(--color-line); }
   .ct tr.me td { background: var(--color-mine); }
-  .ct tr.ap td { background: var(--color-appt); }
+  .ct tr.ap td { background: var(--color-appt-row); }
+  /* 捲動清單的表頭置頂；往上補一段白色陰影，蓋住捲上去的列 */
+  .ct .dscroll table { border-collapse: separate; border-spacing: 0; }
+  .ct .dscroll th { position: sticky; top: 0; z-index: 2; box-shadow: 0 -14px 0 var(--color-white); }
   .ct .strip { background: var(--color-ink); color: var(--color-white); border-radius: 14px; padding: 12px 22px; display: flex; align-items: center; justify-content: space-between; gap: 16px; }
   .ct .inp { border: 1px solid var(--color-line); border-radius: 8px; padding: 10px 14px; min-height: 44px; }
   .ct .g2 { display: grid; grid-template-columns: 1fr 1fr; gap: 14px 16px; }
   .ct .cam { flex: 1; min-height: 0; background: var(--color-ink); border-radius: 14px; display: flex; align-items: center; justify-content: center; }
-  .ct .idc { width: 520px; height: 320px; border-radius: 14px; background: var(--color-idcard); color: var(--color-ink); padding: 28px; display: flex; flex-direction: column; gap: 18px; }
-  .ct .idc span { border: 3px solid var(--color-ok); border-radius: 6px; padding: 6px 12px; align-self: flex-start; }
+  /* 文件拍攝的影像示意：A4 文件（.a4）與證件卡（.idcd）。辨識到的欄位用青綠框標出，信心低的改黃框黃底並另有「請確認」文字 */
+  .ct .a4 { height: 92%; aspect-ratio: 210 / 297; background: var(--color-white); border-radius: 4px; box-shadow: 0 6px 24px color-mix(in srgb, var(--color-black) 40%, transparent); padding: 6% 7%; display: flex; flex-direction: column; gap: 12px; color: var(--color-ink); font-size: 14px; position: relative; }
+  .ct .a4 i { display: block; height: 8px; border-radius: 4px; background: var(--color-doc-line); }
+  .ct .a4h { font-size: 22px; font-weight: var(--font-weight-bold); text-align: center; letter-spacing: 0.2em; margin-bottom: 8px; }
+  .ct .a4t { font-weight: var(--font-weight-bold); font-size: 16px; margin-bottom: 4px; }
+  .ct .a4r { display: flex; align-items: center; gap: 10px; }
+  .ct .a4r span { color: var(--color-muted); min-width: 84px; }
+  .ct .a4 b,
+  .ct .idcd b { border: 3px solid var(--color-ok); border-radius: 5px; padding: 3px 8px; font-weight: var(--font-weight-bold); white-space: nowrap; }
+  .ct .a4 b.lo,
+  .ct .idcd b.lo { border-color: var(--color-spot); background: var(--color-notice); }
+  .ct .a4s { position: absolute; right: 9%; bottom: 7%; width: 92px; height: 92px; border: 3px solid var(--color-alert-text); color: var(--color-alert-text); border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 13px; }
+  .ct .a4p { height: 180px; border-radius: 6px; background: var(--color-neutral-fill); }
+  .ct .a4e { position: absolute; left: 0; right: 0; bottom: 3%; text-align: center; color: var(--color-muted); font-size: 13px; }
+  .ct .idcd { width: 80%; aspect-ratio: 85.6 / 54; background: var(--color-idcard); border-radius: 22px; box-shadow: 0 6px 24px color-mix(in srgb, var(--color-black) 40%, transparent); padding: 4% 30% 4% 5%; display: flex; flex-direction: column; justify-content: center; gap: 14px; color: var(--color-ink); font-size: 16px; position: relative; }
+  .ct .idcd.nh { background: var(--color-idcard-health); }
+  .ct .idcd.dl { background: var(--color-idcard-license); }
+  .ct .idcd .a4t { font-size: 22px; margin-bottom: 6px; }
+  .ct .idcd .a4r span { min-width: 96px; }
+  .ct .idcd .idph { position: absolute; right: 5%; top: 50%; transform: translateY(-50%); width: 22%; aspect-ratio: 3 / 4; border-radius: 8px; background: var(--color-idcard-photo); }
+  /* 捲動區：內容超過時只捲這一塊，間距沿用外層 */
+  .dscroll { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: inherit; padding-right: 12px; }
+  .dscroll::-webkit-scrollbar { width: 12px; background: var(--color-neutral-track); border-radius: 6px; }
+  .dscroll::-webkit-scrollbar-thumb { background: var(--color-scroll-thumb); border-radius: 6px; border: 3px solid transparent; background-clip: padding-box; }
   .ct .tl { display: flex; gap: 14px; align-items: flex-start; }
   /* 轉案視窗：蓋在櫃臺端畫面上，左邊選櫃臺、右邊確認轉案內容 */
   .ct .modal { position: absolute; inset: 0; z-index: 3; background: color-mix(in srgb, var(--color-ink) 60%, transparent); display: flex; align-items: center; justify-content: center; }
@@ -379,6 +455,52 @@
   .ct .sw.free { background: var(--color-white); box-shadow: inset 0 0 0 2px var(--color-success); }
   .ct .sw.pause { background: var(--color-counter-paused); }
   .ct .sw.off { background: repeating-linear-gradient(135deg, var(--color-counter-offline-swatch-stripe) 0 3px, var(--color-counter-offline-swatch) 3px 6px); }
+  .ct .sw.bell { background: var(--color-alert); }
+
+  /* ───────── 接待臺、主管端（.ct.adm）：沿用櫃臺端的外框與元件，表格與按鈕收得比較密 ───────── */
+  .ct.adm td { padding: 10px 14px; }
+  .ct.adm .cb { height: 40px; }
+  .ct.adm .card2 .row.between .body.muted { white-space: nowrap; }
+  /* 即時監控的櫃臺格：一列五格、一頁四列；「全部」樓層超過四列時只捲這一塊 */
+  .ct .tiles { flex: 1; min-height: 0; display: grid; grid-auto-rows: calc((100% - 36px) / 4); align-content: start; gap: 12px; }
+  .ct .tiles.all { overflow-y: auto; }
+  .ct .tile { border-radius: 14px; padding: 10px 14px; display: flex; flex-direction: column; justify-content: space-between; gap: 2px; min-height: 0; }
+  /* 接待臺右欄的迷你櫃臺格，狀態類別與 .tile 共用 */
+  .ct .mc { border-radius: 10px; padding: 8px 10px; }
+  /* 狀態：svc 服務中、idle 可叫號、pause 暫停、off 離線、bell 服務鈴、going 主管前往中。每格另有文字（號碼、「○ 可叫號」「‖ 暫停」「⊘ 離線」「🔔 服務鈴」），不單靠顏色。
+   * 原型的離線字色 #9a9a96、服務鈴白字對比不足，改用 muted 與 ink */
+  .ct .tile.svc,
+  .ct .mc.svc { background: var(--color-ok); }
+  .ct .tile.idle,
+  .ct .mc.idle { background: var(--color-white); box-shadow: inset 0 0 0 3px var(--color-success); color: var(--color-success); }
+  .ct .mc.idle { box-shadow: inset 0 0 0 2px var(--color-success); }
+  .ct .tile.pause,
+  .ct .mc.pause { background: var(--color-counter-paused); }
+  .ct .tile.off,
+  .ct .mc.off { background: repeating-linear-gradient(135deg, var(--color-counter-offline-stripe) 0 10px, var(--color-counter-offline) 10px 20px); color: var(--color-muted); }
+  .ct .tile.bell,
+  .ct .mc.bell { background: var(--color-alert); }
+  .ct .tile.going,
+  .ct .mc.going { background: var(--color-alert-soft); }
+  .ct .tile.ring { animation: counter-ring 1s ease-in-out infinite; }
+  /* 清單列左側的色條：需處理（alert）、提醒（spot） */
+  .ct [data-edge="alert"] { box-shadow: inset 6px 0 0 var(--color-alert); }
+  .ct [data-edge="spot"] { box-shadow: inset 6px 0 0 var(--color-spot); }
+  /* 櫃臺開關：旁邊有「開啟／關閉」文字 */
+  .ct .tgl { position: relative; display: inline-block; flex: none; width: 44px; height: 24px; border-radius: 12px; background: var(--color-neutral-line); }
+  .ct .tgl.on { background: var(--color-success); }
+  .ct .tgl span { position: absolute; top: 3px; left: 3px; width: 18px; height: 18px; border-radius: 50%; background: var(--color-white); }
+  .ct .tgl.on span { left: auto; right: 3px; }
+  /* 篩選下拉選單 */
+  .ct .ddm { position: absolute; top: calc(100% + 6px); left: 0; z-index: 6; min-width: 100%; gap: 2px; padding: 6px; border-radius: 12px; background: var(--color-white); box-shadow: 0 8px 24px color-mix(in srgb, var(--color-black) 20%, transparent), inset 0 0 0 1px var(--color-neutral-line); }
+  /* 櫃臺端簽署頁右欄的民眾端縮圖：把整張 1920×1080 的民眾端畫面縮成 276×155 */
+  .ct .thumb { width: 276px; height: 155px; flex: none; overflow: hidden; border-radius: 10px; border: 1px solid var(--color-line); pointer-events: none; }
+  .ct .thumb > div { --num: 200px; --display: 88px; --title: 44px; --body: 24px; width: 1920px; height: 1080px; display: flex; flex-direction: column; background: var(--color-sunken); font-size: var(--body); line-height: 1.3; transform: scale(0.14375); transform-origin: 0 0; }
+  /* 縮圖在 .ct 裡面，會吃到櫃臺端頂列的 .ct .brand（深色機關字、22px）；縮圖內是民眾端的黑底側欄，改回繼承白字（19.3:1）與民眾端的字級 */
+  .ct .thumb .brand { color: inherit; font-size: 24px; }
+  /* 民眾端簽署時的「畫面投射」：直接顯示櫃臺端的簽署文件區塊，字級用櫃臺端那一組；寬度與縮放由 js 的 fitProj() 依外框計算 */
+  .proj { flex: 1; min-height: 0; position: relative; overflow: hidden; border-radius: 16px; border: 2px solid var(--color-ink); background: var(--color-sunken); }
+  .proj > .ct { --num: 120px; --display: 40px; --title: 24px; --body: 16px; position: absolute; left: 0; top: 0; margin: 0; width: 1600px; height: 856px; border-radius: 0; font-size: var(--body); line-height: 1.3; transform-origin: 0 0; }
 
   /* 頂部列 */
   .nav { height: 136px; flex: none; display: flex; align-items: center; justify-content: space-between; padding: 0 72px; border-bottom: 2px solid var(--color-line); }
@@ -410,10 +532,15 @@
 
   /* 首頁 */
   .pill { height: 58px; padding: 0 22px; border-radius: 500px; background: var(--color-ink); color: var(--color-white); display: inline-flex; align-items: center; }
-  /* 首頁只有一層：所有入口同級（4 欄 × 2 列）。「我有預約」固定在左下角，「還不確定？」在右下角佔兩格、用外框卡，不搶主要業務 */
+  /* 首頁只有一層：所有入口同級（4 欄 × 2 列）。「我有預約」排第一格、用黃底；「還不確定？」排最後、用外框卡，不搶主要業務。
+   * 大類只有六個的中心，「還不確定？」佔兩格補滿第二列 */
   .cards { flex: 1; min-height: 0; display: grid; grid-template-columns: repeat(4, 1fr); grid-template-rows: 1fr 1fr; gap: 24px; }
   .card { background: var(--color-sunken); border-radius: 23px; padding: 26px 28px; display: flex; flex-direction: column; justify-content: space-between; min-height: 0; border: 2px solid transparent; text-align: left; }
   .card hr { border: 0; border-top: 2px solid var(--color-line); }
+  /* 「我有預約」：黃底黑字 12.3:1；副標用 72% 黑，疊在黃底上約 7:1 */
+  .card.appt { background: var(--color-spot); color: var(--color-black); }
+  .card.appt .muted { color: color-mix(in srgb, var(--color-black) 72%, transparent); }
+  .card.appt hr { border-top-color: color-mix(in srgb, var(--color-black) 25%, transparent); }
   .card.wide { grid-column: span 2; }
   .card.quiet { background: var(--color-paper); border-color: var(--color-line); }
   #stage.large .card { border: 3px solid var(--color-ink); }
@@ -431,6 +558,10 @@
 
   /* 子項 */
   .items { display: grid; grid-template-columns: 1fr 1fr; gap: 28px 24px; }
+  /* 第三層項目（專案申請的各項計畫）：一頁最多九項，三欄等高排滿 */
+  .items3 { flex: 1; min-height: 0; display: grid; grid-template-columns: repeat(3, 1fr); grid-auto-rows: 1fr; gap: 16px; }
+  .items3 .item { min-height: 0; padding: 10px 24px; align-items: center; }
+  #stage .items3 .title { line-height: 1.15; }
   .item { min-height: 176px; background: var(--color-sunken); border-radius: 23px; padding: 28px 40px; display: flex; align-items: center; justify-content: space-between; gap: 24px; border: 2px solid transparent; }
   #stage.large .item { border: 3px solid var(--color-ink); }
 
@@ -563,6 +694,13 @@
   50% {
     outline-color: color-mix(in srgb, var(--color-demo-ring) 33%, transparent);
     outline-offset: 11px;
+  }
+}
+
+/* 服務鈴：櫃臺格外圈的橘色光暈；prefers-reduced-motion 時由 @layer base 的規則停用，格子仍是橘底並寫明「服務鈴」 */
+@keyframes counter-ring {
+  50% {
+    box-shadow: 0 0 0 8px color-mix(in srgb, var(--color-alert) 35%, transparent);
   }
 }
 
