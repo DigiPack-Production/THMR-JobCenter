@@ -1506,8 +1506,9 @@ function measure(){
 /* 畫面投射自適應：依外框大小縮放，高度對齊櫃臺端版面（856px），寬度補滿外框 */
 function fitProj(){stage.querySelectorAll('[data-proj]').forEach(el=>{const b=el.parentElement,bw=b.clientWidth,bh=b.clientHeight;if(!bw||!bh)return;const s=bh/856;el.style.width=(bw/s)+'px';el.style.transform=`scale(${s})`})}
 /* 重畫裝置畫面。CSP 的 style-src 不允許 style 屬性，樣板裡需要計算值的寬高先寫在 data-w（%）／data-h（px），插入後再以 CSSOM 套用。
-   不是 <button> 的可點元素（表格列、清單列、標籤）補上 tabindex 與 role，鍵盤才走得到；表格列保留原本的列語意，只補 tabindex */
-function paint(){stage.className='d-'+S.dev+(S.large&&S.dev==='kiosk'?' large':'');stage.innerHTML=S.dev==='kiosk'?nav()+R[S.screen]():DEV[S.dev]();
+   不是 <button> 的可點元素（表格列、清單列、標籤）補上 tabindex 與 role，鍵盤才走得到；表格列保留原本的列語意，只補 tabindex。
+   lang 在這裡設定而不只在 render()：樣式有依語系切換的規則（機關名稱字級、均分對齊），runAudit() 直接呼叫 paint() 時也要量到正確的語系 */
+function paint(){stage.lang=S.lang==='en'?'en':'zh-Hant';stage.className='d-'+S.dev+(S.large&&S.dev==='kiosk'?' large':'');stage.innerHTML=S.dev==='kiosk'?nav()+R[S.screen]():DEV[S.dev]();
   stage.querySelectorAll('[data-w]').forEach(e=>{e.style.width=e.dataset.w+'%'});stage.querySelectorAll('[data-h]').forEach(e=>{e.style.height=e.dataset.h+'px'});
   stage.querySelectorAll('[data-act]:not(button)').forEach(e=>{e.tabIndex=0;if(e.tagName!=='TR')e.setAttribute('role','button')});
   fitProj()}
