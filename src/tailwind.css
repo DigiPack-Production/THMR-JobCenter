@@ -492,6 +492,8 @@
   /* 櫃臺端簽署頁右欄的民眾端縮圖：把整張 1920×1080 的民眾端畫面縮成 276×155 */
   .ct .thumb { width: 276px; height: 155px; flex: none; overflow: hidden; border-radius: 10px; border: 1px solid var(--color-line); pointer-events: none; }
   .ct .thumb > div { --num: 200px; --display: 88px; --title: 44px; --body: 24px; width: 1920px; height: 1080px; display: flex; flex-direction: column; background: var(--color-sunken); font-size: var(--body); line-height: 1.3; transform: scale(0.14375); transform-origin: 0 0; }
+  /* 縮圖在 .ct 裡面，會吃到櫃臺端頂列的 .ct .brand（深色機關字、22px）；縮圖內是民眾端的黑底側欄，改回繼承白字（19.3:1）與民眾端的字級 */
+  .ct .thumb .brand { color: inherit; font-size: 24px; }
   /* 民眾端簽署時的「畫面投射」：直接顯示櫃臺端的簽署文件區塊，字級用櫃臺端那一組；寬度與縮放由 js 的 fitProj() 依外框計算 */
   .proj { flex: 1; min-height: 0; position: relative; overflow: hidden; border-radius: 16px; border: 2px solid var(--color-ink); background: var(--color-sunken); }
   .proj > .ct { --num: 120px; --display: 40px; --title: 24px; --body: 16px; position: absolute; left: 0; top: 0; margin: 0; width: 1600px; height: 856px; border-radius: 0; font-size: var(--body); line-height: 1.3; transform-origin: 0 0; }
